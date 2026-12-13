@@ -8,7 +8,7 @@ import { useChessTheme } from "../lib/theme";
 import { MonsterPiece } from "../components/SwampPieces";
 import { fenToMap, mapToFen, moveEffect } from "../lib/util";
 import { playMoveSound, playWrongSound } from "../lib/sound";
-import { speakText, stopSpeaking, speakAudioOrText } from "../lib/speech";
+import { speakText, stopSpeaking, unlockSpeech } from "../lib/speech";
 import { StockfishEngine, parseUci, scoreToCp } from "../lib/stockfish";
 import { detectOpening, type OpeningMatch } from "../lib/openingDetect";
 import { coachCommentForMove, openingComment, type CoachComment } from "../lib/coach";
@@ -172,10 +172,12 @@ export default function SandboxPage() {
     openingRef.current = null;
     lastEvalRef.current = 0;
     busyRef.current = false;
+    if (engineRef.current) { engineRef.current.clearQueue(); engineRef.current.stop(); }
     stopSpeaking();
   };
 
   const startCoachGame = (userSide: "w" | "b") => {
+    unlockSpeech();
     resetPlayGame();
     setCoachSide(userSide);
     coachSideRef.current = userSide;
@@ -183,20 +185,34 @@ export default function SandboxPage() {
     setMode("coach");
     busyRef.current = false;
     const greeting = openingComment(null, []);
-    // Slight delay so UI settles.
-    setTimeout(() => {
-      pushCoachLog(greeting, "info");
-      if (userSide === "b") {
-        // Coach plays white first, then speaks greeting + first move together.
-        void (async () => {
-          const reply = await coachMakeMove(new Chess(), [], 0);
-          const combined = reply ? `${greeting} ${reply}` : greeting;
-          if (coachVoiceRef.current) speakText(combined, { rate: 0.96, pitch: 1.02 });
-        })();
-      } else {
-        if (coachVoiceRef.current) speakAudioOrText(greeting, { audioSrc: "/audio/chess/coach/greeting.mp3", rate: 0.96, pitch: 1.02 });
-      }
-    }, 250);
+    pushCoachLog(greeting, "info");
+    // Speak synchronously inside the user gesture so browsers allow audio.
+    if (coachVoiceRef.current) speakText(greeting, { rate: 0.96, pitch: 1.02 });
+    if (userSide === "b") {
+      // Coach plays white first.
+      void (async () => {
+        const reply = await coachMakeMove(new Chess(), [], 0);
+        if (reply && coachVoiceRef.current) speakText(reply, { rate: 0.96, pitch: 1.02 });
+      })();
+    }
+  };
+
+  const pickFallbackMove = (g: Chess): string | null => {
+    const moves = g.moves({ verbose: true });
+    if (moves.length === 0) return null;
+    const scored = moves.map((m) => {
+      let s = Math.random() * 10;
+      if (m.captured) s += 5;
+      if (m.san.includes("+")) s += 3;
+      if (m.san.includes("#")) s += 100;
+      if (["d4", "e4", "d5", "e5", "Nf3", "Nc3", "Nf6", "Nc6", "c4", "c5"].includes(m.san)) s += 2;
+      if (m.san.startsWith("O-O")) s += 2;
+      return { m, s };
+    });
+    scored.sort((a, b) => b.s - a.s);
+    const top = scored.slice(0, Math.min(5, scored.length));
+    const pick = top[Math.floor(Math.random() * top.length)].m;
+    return `${pick.from}${pick.to}${pick.promotion ?? ""}`;
   };
 
   const coachMakeMove = async (g: Chess, _hist: Move[], evalBeforeCp: number | null): Promise<string | null> => {
@@ -204,10 +220,21 @@ export default function SandboxPage() {
     busyRef.current = true;
     setCoachThinking(true);
     try {
-      const engine = ensureEngine();
-      const result = await engine.analyze(g.fen(), { movetime: 700 });
-      const uci = result.bestMove;
-      const parsed = parseUci(uci);
+      let uci: string | null = null;
+      let evalAfterCp: number | null = evalBeforeCp;
+
+      try {
+        const engine = ensureEngine();
+        const result = await engine.analyze(g.fen(), { movetime: 700 });
+        uci = result.bestMove;
+        evalAfterCp = scoreToCp(result.score, g.turn()) ?? evalBeforeCp;
+      } catch (err) {
+        console.warn("Engine unavailable, using fallback move", err);
+        uci = pickFallbackMove(g);
+        evalAfterCp = evalBeforeCp;
+      }
+
+      const parsed = parseUci(uci || "");
       if (!parsed) {
         busyRef.current = false;
         setCoachThinking(false);
@@ -246,8 +273,6 @@ export default function SandboxPage() {
         setOpeningMatch(newOpening);
       }
 
-      const evalAfterCp = scoreToCp(result.score, current.turn() === "w" ? "w" : "b") ?? evalBeforeCp;
-
       const comment = coachCommentForMove({
         move: mv,
         by: "coach",
@@ -267,8 +292,32 @@ export default function SandboxPage() {
       return comment.text;
     } catch (e) {
       console.error("Coach move error", e);
-      pushCoachLog("I couldn't make a move just now. You can keep playing or reset the game.", "warn");
-      return null;
+      // Last-resort: try a random legal move so the coach still plays.
+      try {
+        const current = gameRef.current;
+        if (current.fen() === g.fen()) {
+          const fallback = pickFallbackMove(current);
+          const parsed = parseUci(fallback || "");
+          if (parsed) {
+            const mv = current.move({ from: parsed.from as Square, to: parsed.to as Square, promotion: parsed.promotion as PieceSymbol | undefined });
+            if (mv) {
+              playMoveSound(mv);
+              const newHist = current.history({ verbose: true });
+              gameRef.current = current;
+              setGame(current);
+              setFen(current.fen());
+              setHistory([...newHist]);
+              historyRef.current = newHist;
+              const text = `I'll play ${mv.san}. Let's keep going.`;
+              pushCoachLog(text, "info");
+              return text;
+            }
+          }
+        }
+      } catch { /* ignore */ }
+      const msg = "I couldn't make a move just now. You can keep playing or reset the game.";
+      pushCoachLog(msg, "warn");
+      return msg;
     } finally {
       busyRef.current = false;
       setCoachThinking(false);
@@ -384,6 +433,7 @@ export default function SandboxPage() {
   };
 
   const handleSquareClick = (sq: string) => {
+    if (mode === "coach") unlockSpeech();
     if (mode === "setup") {
       setSetupMap((prev) => {
         const next = { ...prev };

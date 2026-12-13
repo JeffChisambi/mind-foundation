@@ -214,6 +214,28 @@ export function stopSpeaking() {
   }
 }
 
+let speechUnlocked = false;
+/** Call from a user-gesture handler to unlock browser speech synthesis. */
+export function unlockSpeech() {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.resume();
+  } catch { /* ignore */ }
+  if (speechUnlocked) return;
+  speechUnlocked = true;
+  try {
+    const u = new SpeechSynthesisUtterance(" ");
+    u.volume = 0;
+    u.rate = 1;
+    u.pitch = 1;
+    u.onend = () => { /* noop */ };
+    u.onerror = () => { /* noop */ };
+    window.speechSynthesis.speak(u);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function speakText(
   text: string,
   options?: {
@@ -255,6 +277,7 @@ export function speakText(
     options?.onError?.();
   };
 
+  try { window.speechSynthesis.resume(); } catch { /* ignore */ }
   window.speechSynthesis.speak(utter);
 }
 
