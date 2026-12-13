@@ -16,6 +16,12 @@ export type CanonicalPeg = {
   speak: string;
 };
 
+/** Public URL for a generated peg image (lives in /public/major-pegs/). */
+export function pegImageUrl(code: string, word: string): string {
+  const slug = word.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  return `/major-pegs/${code}-${slug}.png`;
+}
+
 /** 1-digit pegs (0–9) */
 export const ONE_DIGIT_PEGS: Record<string, CanonicalPeg> = {
   "0": { word: "Sea", emoji: "🌊", sounds: "S", speak: "Sss" },

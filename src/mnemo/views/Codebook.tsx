@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { NUMBERS, BY_NUMBER } from "../data/numbers";
 import { BY_PAIR } from "../data/pao";
 import { THOUSANDS } from "../data/thousands";
@@ -8,6 +8,25 @@ import { normalizeDigits, normalizeWord, speak } from "../lib/utils";
 import { Button, Modal, Pill, Ring, SectionTitle, Segmented } from "../components/ui";
 import { CharacterGrid } from "../components/CharacterGrid";
 import { cn } from "@/utils/cn";
+import { pegImageUrl } from "@/data/majorPegs";
+
+function pegCodeForNumber(n: number): string | null {
+  if (n >= 10 && n <= 99) return String(n).padStart(2, "0");
+  return null;
+}
+
+function PegPhoto({ n, word, className, fallback }: { n: number; word: string; className?: string; fallback?: ReactNode }) {
+  const code = pegCodeForNumber(n);
+  const src = code ? pegImageUrl(code, word) : null;
+  if (!src) return <>{fallback ?? null}</>;
+  return <PegPhotoImg key={src} src={src} alt={`${code} ${word}`} className={className} fallback={fallback} />;
+}
+
+function PegPhotoImg({ src, alt, className, fallback }: { src: string; alt: string; className?: string; fallback?: ReactNode }) {
+  const [missing, setMissing] = useState(false);
+  if (missing) return <>{fallback ?? null}</>;
+  return <img src={src} alt={alt} loading="lazy" onError={() => setMissing(true)} className={className} />;
+}
 
 type Range = "all" | "1-25" | "26-50" | "51-75" | "76-100";
 type View = "pictures" | "characters";
@@ -131,8 +150,13 @@ export function Codebook() {
                   <span className="font-mono text-sm font-bold text-violet-300">{c.n}</span>
                   {done && <span className="text-[10px] text-emerald-400">✓</span>}
                 </div>
-                <div className="mt-2 grid h-16 place-items-center rounded-xl bg-gradient-to-br from-white/5 to-transparent text-4xl transition-transform duration-300 group-hover:scale-110">
-                  {c.emoji}
+                <div className="mt-2 grid h-16 place-items-center rounded-xl bg-gradient-to-br from-white/5 to-transparent overflow-hidden transition-transform duration-300 group-hover:scale-110">
+                  <PegPhoto
+                    n={c.n}
+                    word={c.word}
+                    className="h-16 w-full object-cover"
+                    fallback={<span className="text-4xl">{c.emoji}</span>}
+                  />
                 </div>
                 <div className="mt-2 font-display text-base font-bold text-white">{c.word}</div>
                 <div className="mt-1 flex flex-wrap gap-1">
@@ -159,7 +183,12 @@ export function Codebook() {
               <span className="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-violet-500/25 to-fuchsia-500/20 font-mono text-2xl font-bold text-white ring-1 ring-white/10">
                 {active.n}
               </span>
-              <div className="text-6xl leading-none">{active.emoji}</div>
+              <PegPhoto
+                n={active.n}
+                word={active.word}
+                className="h-20 w-20 rounded-2xl object-cover ring-1 ring-white/10"
+                fallback={<div className="text-6xl leading-none">{active.emoji}</div>}
+              />
               <div>
                 <h3 className="font-display text-3xl font-extrabold text-white">{active.word}</h3>
                 <div className="mt-1 font-mono text-xs text-amber-300">{active.speak}</div>

@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { pegsFor } from '../lib/major';
 import type { WordPart } from '../lib/facts';
+import { pegImageUrl } from '@/data/majorPegs';
 
 export type AccentKey = 'indigo' | 'emerald' | 'amber' | 'rose' | 'cyan' | 'violet';
 
@@ -54,14 +55,22 @@ export const ACCENTS: Record<AccentKey, Accent> = {
   },
 };
 
+function PegChipImage({ code, word, emoji, em, imgSize }: { code: string; word: string; emoji: string; em: string; imgSize: string }) {
+  const [missing, setMissing] = useState(false);
+  const src = code.length === 2 ? pegImageUrl(code, word) : null;
+  if (!src || missing) return <span className={`${em} leading-none`}>{emoji}</span>;
+  return <img src={src} alt={word} loading="lazy" onError={() => setMissing(true)} className={`${imgSize} rounded-md object-cover`} />;
+}
+
 export function PegChip({ digits, showDigits = true, size = 'md' }: { digits: string; showDigits?: boolean; size?: 'sm' | 'md' | 'lg' }) {
   const p = pegsFor(digits)[0];
   const dim = size === 'lg' ? 'px-3 py-2 min-w-[4.5rem]' : size === 'sm' ? 'px-1.5 py-1 min-w-[3.1rem]' : 'px-2 py-1.5 min-w-[3.8rem]';
   const em = size === 'lg' ? 'text-4xl' : size === 'sm' ? 'text-lg' : 'text-2xl';
+  const imgSize = size === 'lg' ? 'h-12 w-12' : size === 'sm' ? 'h-7 w-7' : 'h-9 w-9';
   const wd = size === 'lg' ? 'text-base' : 'text-xs';
   return (
     <span className={`inline-flex flex-col items-center rounded-xl bg-white/5 border border-white/10 ${dim}`}>
-      <span className={`${em} leading-none`}>{p.emoji}</span>
+      <PegChipImage key={p.digits} code={p.digits} word={p.word} emoji={p.emoji} em={em} imgSize={imgSize} />
       <span className={`${wd} font-semibold text-slate-100 mt-1 leading-tight`}>{p.word}</span>
       {showDigits && <span className="text-[10px] font-mono text-slate-400 leading-tight">{digits}</span>}
     </span>

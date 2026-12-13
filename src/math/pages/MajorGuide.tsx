@@ -5,6 +5,14 @@ import { ACCENTS, Chip, PageHeader, Panel, PegStrip, Tabs } from '../components/
 import type { Question } from '../lib/facts';
 import { CONSONANTS, PEG1, PEG2, encodeWord, pegsFor, wordsMatch } from '../lib/major';
 import { getProgram, pickWeighted } from '../lib/progress';
+import { pegImageUrl } from '@/data/majorPegs';
+
+function PegThumb({ code, word, emoji }: { code: string; word: string; emoji: string }) {
+  const [missing, setMissing] = useState(false);
+  const src = code.length === 2 ? pegImageUrl(code, word) : null;
+  if (!src || missing) return <span className="text-2xl leading-none mt-0.5">{emoji}</span>;
+  return <img src={src} alt={word} loading="lazy" onError={() => setMissing(true)} className="h-10 w-10 rounded-lg object-cover mt-0.5" />;
+}
 
 const accent = ACCENTS.violet;
 const KEY = 'pegs';
@@ -238,7 +246,7 @@ function PegBox({ d, cover, rev, setRev }: { d: string; cover: boolean; rev: Rec
         </>
       ) : (
         <>
-          <span className="text-2xl leading-none mt-0.5">{p.emoji}</span>
+          <PegThumb key={d} code={d} word={p.word} emoji={p.emoji} />
           <span className="text-xs font-semibold text-white mt-1">{p.word}</span>
         </>
       )}
