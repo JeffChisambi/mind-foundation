@@ -1,7 +1,11 @@
 /**
  * Natural-voice speech helper for Chess Openings & Line Trainer.
- * Picks the highest-quality natural English voice available in the browser
- * and converts chess SAN notation (e.g. "Nf3+", "O-O") into natural spoken English.
+ *
+ * Supports two layers:
+ *  1. Pre-generated natural voiceover audio files (preferred, when available).
+ *  2. Browser speechSynthesis fallback, tuned to pick a natural female voice.
+ *
+ * The "generate natural voices" content lives under /audio/chess/voice/.
  */
 
 const PIECE_WORDS: Record<string, string> = {
@@ -75,9 +79,110 @@ export function cleanForSpeech(text: string): string {
     .trim();
 }
 
+// ---------- audio file playback ----------
+
+let currentAudio: HTMLAudioElement | null = null;
+
+function stopAudioEl() {
+  if (currentAudio) {
+    try {
+      currentAudio.pause();
+      currentAudio.currentTime = 0;
+    } catch {
+      /* ignore */
+    }
+    currentAudio = null;
+  }
+}
+
+/** Play a pre-generated audio file. Resolves on end, rejects on error/missing. */
+export function playAudioFile(src: string): Promise<void> {
+  stopSpeaking();
+  return new Promise((resolve, reject) => {
+    const audio = new Audio(src);
+    currentAudio = audio;
+    audio.onended = () => {
+      if (currentAudio === audio) currentAudio = null;
+      resolve();
+    };
+    audio.onerror = () => {
+      if (currentAudio === audio) currentAudio = null;
+      reject(new Error("audio load failed"));
+    };
+    audio.play().catch((e) => {
+      if (currentAudio === audio) currentAudio = null;
+      reject(e);
+    });
+  });
+}
+
+// ---------- browser TTS fallback ----------
+
+let voicesCache: SpeechSynthesisVoice[] = [];
+let voicesPrimed = false;
+
+function refreshVoices() {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const v = window.speechSynthesis.getVoices();
+  if (v.length) voicesCache = v;
+}
+
+function primeVoices() {
+  if (voicesPrimed || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  voicesPrimed = true;
+  refreshVoices();
+  window.speechSynthesis.addEventListener("voiceschanged", refreshVoices);
+}
+
+const FEMALE_NAME_HINTS = [
+  "aria",
+  "jenny",
+  "samantha",
+  "serena",
+  "libby",
+  "zira",
+  "sara",
+  "ava",
+  "emma",
+  "amy",
+  "joanna",
+  "salli",
+  "kimberly",
+  "ivy",
+  "kendra",
+  "olivia",
+  "victoria",
+  "karen",
+  "moira",
+  "tessa",
+  "fiona",
+  "natasha",
+  "sonia",
+  "veena",
+  "google uk english female",
+  "google us english",
+  "female",
+  "woman",
+];
+
+const MALE_NAME_HINTS = ["guy", "daniel", "david", "mark", "james", "george", "ryan", "christopher", "eric", "roger", "brian", "alex", "male", "man"];
+
+function isFemaleVoice(v: SpeechSynthesisVoice): boolean {
+  const name = v.name.toLowerCase();
+  if (FEMALE_NAME_HINTS.some((h) => name.includes(h))) return true;
+  if (MALE_NAME_HINTS.some((h) => name.includes(h))) return false;
+  // Unknown: prefer non-male as a mild heuristic (many defaults are female)
+  return false;
+}
+
 export function pickNaturalVoice(): SpeechSynthesisVoice | null {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
+  primeVoices();
+  refreshVoices();
+  const voices = voicesCache.length
+    ? voicesCache
+    : typeof window !== "undefined" && "speechSynthesis" in window
+      ? window.speechSynthesis.getVoices()
+      : [];
   if (!voices.length) return null;
 
   const english = voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
@@ -86,10 +191,14 @@ export function pickNaturalVoice(): SpeechSynthesisVoice | null {
   const score = (v: SpeechSynthesisVoice): number => {
     const name = v.name.toLowerCase();
     let s = 0;
-    if (name.includes("natural") || name.includes("neural")) s += 50;
+    // Natural / neural voices sound much better than legacy system ones.
+    if (name.includes("natural") || name.includes("neural")) s += 60;
     if (name.includes("online")) s += 30;
     if (name.includes("google")) s += 25;
-    if (name.includes("aria") || name.includes("jenny") || name.includes("guy") || name.includes("samantha") || name.includes("daniel") || name.includes("serena") || name.includes("libby")) s += 20;
+    // Prefer a female, charismatic-sounding narrator when available.
+    if (isFemaleVoice(v)) s += 20;
+    // Quality hints
+    if (name.includes("aria") || name.includes("jenny") || name.includes("samantha") || name.includes("libby") || name.includes("serena") || name.includes("ava")) s += 15;
     if (v.lang.toLowerCase() === "en-us" || v.lang.toLowerCase() === "en-gb") s += 10;
     if (!v.localService) s += 5;
     return s;
@@ -99,6 +208,7 @@ export function pickNaturalVoice(): SpeechSynthesisVoice | null {
 }
 
 export function stopSpeaking() {
+  stopAudioEl();
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
@@ -108,6 +218,7 @@ export function speakText(
   text: string,
   options?: {
     rate?: number;
+    pitch?: number;
     onEnd?: () => void;
     onError?: () => void;
   },
@@ -117,7 +228,8 @@ export function speakText(
     return;
   }
 
-  window.speechSynthesis.cancel();
+  stopSpeaking();
+  primeVoices();
   const cleaned = cleanForSpeech(text);
   if (!cleaned) {
     options?.onEnd?.();
@@ -127,8 +239,9 @@ export function speakText(
   const utter = new SpeechSynthesisUtterance(cleaned);
   const voice = pickNaturalVoice();
   if (voice) utter.voice = voice;
-  utter.rate = options?.rate ?? 0.96;
-  utter.pitch = 1.0;
+  // Slightly warm/charismatic delivery.
+  utter.rate = options?.rate ?? 0.95;
+  utter.pitch = options?.pitch ?? 1.02;
 
   let settled = false;
   utter.onend = () => {
@@ -143,4 +256,43 @@ export function speakText(
   };
 
   window.speechSynthesis.speak(utter);
+}
+
+/**
+ * Play a pre-generated natural voiceover file if present; otherwise fall back
+ * to browser TTS. `audioSrc` is a public path like /audio/chess/voice/op-0.mp3.
+ */
+export function speakAudioOrText(
+  text: string,
+  options?: {
+    audioSrc?: string;
+    rate?: number;
+    pitch?: number;
+    onEnd?: () => void;
+    onError?: () => void;
+  },
+) {
+  const { audioSrc, ...rest } = options ?? {};
+  if (audioSrc) {
+    playAudioFile(audioSrc)
+      .then(() => {
+        options?.onEnd?.();
+      })
+      .catch(() => {
+        // Missing or unplayable file -> fall back to browser TTS.
+        speakText(text, rest);
+      });
+    return;
+  }
+  speakText(text, rest);
+}
+
+/** Public path for a pre-generated opening/gambit overview narration (all cards). */
+export function openingVoiceSrc(kind: "op" | "ga", idx: number): string {
+  return `/audio/chess/voice/${kind}-${idx}.mp3`;
+}
+
+/** Public path for a pre-generated single-card narration. */
+export function openingCardVoiceSrc(kind: "op" | "ga", idx: number, cardId: string): string {
+  return `/audio/chess/voice/${kind}-${idx}-${cardId}.mp3`;
 }

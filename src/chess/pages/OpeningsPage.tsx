@@ -9,7 +9,7 @@ import { OPENINGS_B } from "../data/openingsB";
 import { GAMBITS } from "../data/gambits";
 import { slot, pick, shuffle } from "../data/core";
 import { moveStory, moveEffect } from "../lib/util";
-import { speakText, stopSpeaking } from "../lib/speech";
+import { speakText, stopSpeaking, playAudioFile, openingVoiceSrc, openingCardVoiceSrc } from "../lib/speech";
 import { useLevels } from "../lib/levels";
 
 const OPENINGS = [...OPENINGS_A, ...OPENINGS_B];
@@ -76,6 +76,8 @@ function Detail({
 
   const autoPlayRef = useRef(false);
   autoPlayRef.current = autoPlay;
+  const speakingRef = useRef(false);
+  speakingRef.current = speaking;
 
   const sl = slot(gambit ? "ga" : "op", idx);
   const items = useMemo(() => palaceItems(op, gambit), [op, gambit]);
@@ -91,6 +93,7 @@ function Detail({
 
   const stopAudio = () => {
     autoPlayRef.current = false;
+    speakingRef.current = false;
     setAutoPlay(false);
     setSpeaking(false);
     stopSpeaking();
@@ -105,27 +108,42 @@ function Detail({
     }
     setSpeaking(true);
     const prefix = targetIdx === 0 ? `${op.name}. ` : "";
-    speakText(`${prefix}${c.label}. ${c.text}`, {
-      rate,
-      onEnd: () => {
-        if (continueAfter && autoPlayRef.current) {
-          if (targetIdx + 1 < cards.length) {
-            const nextIdx = targetIdx + 1;
-            setCardIdx(nextIdx);
-            speakCardAt(nextIdx, true);
-          } else {
-            setAutoPlay(false);
-            setSpeaking(false);
-          }
+    const cardAudio = openingCardVoiceSrc(gambit ? "ga" : "op", idx, c.id);
+    const text = `${prefix}${c.label}. ${c.text}`;
+
+    const advance = () => {
+      if (continueAfter && autoPlayRef.current) {
+        if (targetIdx + 1 < cards.length) {
+          const nextIdx = targetIdx + 1;
+          setCardIdx(nextIdx);
+          speakCardAt(nextIdx, true);
         } else {
+          setAutoPlay(false);
           setSpeaking(false);
         }
-      },
-      onError: () => {
-        setAutoPlay(false);
+      } else {
         setSpeaking(false);
-      },
-    });
+      }
+    };
+    const fail = () => {
+      setAutoPlay(false);
+      setSpeaking(false);
+    };
+
+    // Prefer a per-card natural voiceover if one exists; else browser TTS.
+    speakingRef.current = true;
+    playAudioFile(cardAudio)
+      .then(advance)
+      .catch(() => {
+        if (continueAfter && !autoPlayRef.current) {
+          fail();
+          return;
+        }
+        if (!continueAfter && !speakingRef.current) {
+          return;
+        }
+        speakText(text, { rate, onEnd: advance, onError: fail });
+      });
   };
 
   const toggleListenOne = () => {
@@ -146,7 +164,27 @@ function Detail({
     setShowAll(false);
     setAutoPlay(true);
     autoPlayRef.current = true;
-    speakCardAt(cardIdx, true);
+    setSpeaking(true);
+    speakingRef.current = true;
+    // Prefer a pre-generated natural female voiceover for the whole opening.
+    // If the audio file isn't available yet, fall back to card-by-card TTS.
+    const src = openingVoiceSrc(gambit ? "ga" : "op", idx);
+    playAudioFile(src)
+      .then(() => {
+        if (autoPlayRef.current) {
+          autoPlayRef.current = false;
+          speakingRef.current = false;
+          setAutoPlay(false);
+          setSpeaking(false);
+        } else {
+          speakingRef.current = false;
+          setSpeaking(false);
+        }
+      })
+      .catch(() => {
+        // No pre-generated audio for this opening: use improved browser TTS.
+        if (autoPlayRef.current) speakCardAt(cardIdx, true);
+      });
   };
 
   const goCard = (nextIdx: number) => {
