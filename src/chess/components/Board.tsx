@@ -18,6 +18,8 @@ export interface BoardOverlay {
 
 const PIECE_VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
+export type MoveBadgeType = "brilliant" | "great" | "best" | "blunder" | "mistake" | "inaccuracy" | "good";
+
 interface Props {
   pieces: Record<string, string>;
   onSquare?: (sq: string) => void;
@@ -29,6 +31,7 @@ interface Props {
   flip?: boolean;
   pieceStyle?: "image" | "glyph";
   maxWidth?: number;
+  moveBadge?: { sq: string; type: MoveBadgeType; key?: number | string } | null;
 }
 
 interface TrackedPiece {
@@ -91,6 +94,7 @@ export default function Board({
   flip,
   pieceStyle,
   maxWidth = 560,
+  moveBadge = null,
 }: Props) {
   const { labTheme, pieceTheme, boardTheme } = useChessTheme();
   const effectiveStyle = pieceStyle ?? (pieceTheme === "glyph" ? "glyph" : "image");
@@ -489,6 +493,43 @@ export default function Board({
                 />
               ))}
               {burst.label && <div className="fx-label">{burst.label}</div>}
+            </div>
+          );
+        })()}
+
+        {/* Move quality badge (brilliant / great / etc.) */}
+        {moveBadge && (() => {
+          const { col, row } = coordOf(moveBadge.sq);
+          const meta: Record<string, { text: string; bg: string }> = {
+            brilliant: { text: "!!", bg: "#1baca6" },
+            great: { text: "!", bg: "#5c8bb0" },
+            best: { text: "!!", bg: "#1baca6" },
+            good: { text: "✓", bg: "#96bc4b" },
+            inaccuracy: { text: "?!", bg: "#f0c15c" },
+            mistake: { text: "?", bg: "#e58f2a" },
+            blunder: { text: "??", bg: "#ca3431" },
+          };
+          const m = meta[moveBadge.type] || meta.great;
+          return (
+            <div
+              key={`badge-${moveBadge.key ?? moveBadge.sq}-${moveBadge.type}`}
+              className="pointer-events-none absolute"
+              style={{ left: `${col * 12.5}%`, top: `${row * 12.5}%`, width: "12.5%", height: "12.5%" }}
+            >
+              <div
+                className="move-badge"
+                style={{
+                  position: "absolute",
+                  right: "-8%",
+                  top: "-8%",
+                  width: "42%",
+                  height: "42%",
+                  background: m.bg,
+                  fontSize: "clamp(7px, 2.2cqw, 16px)",
+                }}
+              >
+                {m.text}
+              </div>
             </div>
           );
         })()}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Color, type Move, type PieceSymbol, type Square } from "chess.js";
-import Board, { type Hl } from "../components/Board";
+import Board, { type Hl, type MoveBadgeType } from "../components/Board";
 import { Btn, Card, H, Tag } from "../components/ui";
 import { PIECES, PIECE_KEYS, START_FEN } from "../data/core";
 import { getPieceUrl } from "../data/pieceAssets";
@@ -45,6 +45,8 @@ export default function SandboxPage() {
   const [coachVoice, setCoachVoice] = useState(true);
   const [coachLog, setCoachLog] = useState<CoachLogEntry[]>([]);
   const [openingMatch, setOpeningMatch] = useState<OpeningMatch | null>(null);
+  const [moveBadge, setMoveBadge] = useState<{ sq: string; type: MoveBadgeType; key: number } | null>(null);
+  const badgeKeyRef = useRef(0);
 
   const engineRef = useRef<StockfishEngine | null>(null);
   const gameRef = useRef(game);
@@ -218,6 +220,7 @@ export default function SandboxPage() {
     openingRef.current = null;
     lastEvalRef.current = 0;
     busyRef.current = false;
+    setMoveBadge(null);
     if (engineRef.current) { engineRef.current.clearQueue(); engineRef.current.stop(); }
     speakSeqIdRef.current++;
     stopSpeaking();
@@ -347,6 +350,17 @@ export default function SandboxPage() {
       comment.moveSan = mv.san;
       comment.by = "coach";
 
+      const badgeType: MoveBadgeType | null =
+        comment.quality === "best" ? "brilliant" :
+        comment.quality === "great" ? "great" :
+        comment.quality === "blunder" ? "blunder" :
+        comment.quality === "mistake" ? "mistake" :
+        comment.quality === "inaccuracy" ? "inaccuracy" : null;
+      if (badgeType) {
+        badgeKeyRef.current += 1;
+        setMoveBadge({ sq: mv.to, type: badgeType, key: badgeKeyRef.current });
+      }
+
       lastEvalRef.current = evalAfterCp;
       pushCoachLog(comment.text, comment.tone);
       return comment;
@@ -429,6 +443,17 @@ export default function SandboxPage() {
       });
       comment.moveSan = mv.san;
       comment.by = "user";
+
+      const badgeType: MoveBadgeType | null =
+        comment.quality === "best" ? "brilliant" :
+        comment.quality === "great" ? "great" :
+        comment.quality === "blunder" ? "blunder" :
+        comment.quality === "mistake" ? "mistake" :
+        comment.quality === "inaccuracy" ? "inaccuracy" : null;
+      if (badgeType) {
+        badgeKeyRef.current += 1;
+        setMoveBadge({ sq: mv.to, type: badgeType, key: badgeKeyRef.current });
+      }
 
       lastEvalRef.current = evalAfterCp;
       pushCoachLog(comment.text, comment.tone);
@@ -726,6 +751,7 @@ export default function SandboxPage() {
             flip={flip}
             labels={labels}
             maxWidth={520}
+            moveBadge={mode !== "setup" ? moveBadge : null}
           />
           {(mode === "play" || mode === "coach") && (captured.cap.w.length > 0 || captured.cap.b.length > 0) && (
             <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl bg-black/25 px-3 py-2 text-xs">
