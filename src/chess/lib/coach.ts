@@ -9,6 +9,8 @@ export type CoachComment = {
   tone: "praise" | "warn" | "neutral" | "info";
   quality?: MoveQuality;
   opening?: OpeningMatch | null;
+  moveSan?: string;
+  by?: "user" | "coach";
 };
 
 function pieceName(piece: string): string {

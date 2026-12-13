@@ -8,7 +8,7 @@ import { useChessTheme } from "../lib/theme";
 import { MonsterPiece } from "../components/SwampPieces";
 import { fenToMap, mapToFen, moveEffect } from "../lib/util";
 import { playMoveSound, playWrongSound } from "../lib/sound";
-import { speakText, stopSpeaking, unlockSpeech } from "../lib/speech";
+import { speakText, stopSpeaking, unlockSpeech, playAudioFile, sanToSpeech } from "../lib/speech";
 import { StockfishEngine, parseUci, scoreToCp } from "../lib/stockfish";
 import { detectOpening, type OpeningMatch } from "../lib/openingDetect";
 import { coachCommentForMove, openingComment, type CoachComment } from "../lib/coach";
@@ -60,6 +60,7 @@ export default function SandboxPage() {
   const lastEvalRef = useRef<number | null>(0); // white-perspective cp at start
   const logIdRef = useRef(0);
   const busyRef = useRef(false);
+  const speakSeqIdRef = useRef(0);
 
   const pieces = useMemo(() => (mode === "play" || mode === "coach" ? fenToMap(fen) : setupMap), [mode, fen, setupMap]);
 
@@ -92,6 +93,51 @@ export default function SandboxPage() {
     logIdRef.current += 1;
     const entry: CoachLogEntry = { id: logIdRef.current, tone, text, who };
     setCoachLog((prev) => [...prev.slice(-40), entry]);
+  };
+
+  const clipFor = (quality: CoachComment["quality"] | undefined, by: "user" | "coach", isMate: boolean, openingChanged: boolean) => {
+    if (isMate) return "/audio/chess/coach/checkmate.mp3";
+    if (openingChanged) return "/audio/chess/coach/opening.mp3";
+    if (by === "coach") return "/audio/chess/coach/coach-move.mp3";
+    switch (quality) {
+      case "best": return "/audio/chess/coach/best.mp3";
+      case "great": return "/audio/chess/coach/great.mp3";
+      case "inaccuracy": return "/audio/chess/coach/inaccuracy.mp3";
+      case "mistake": return "/audio/chess/coach/mistake.mp3";
+      case "blunder": return "/audio/chess/coach/blunder.mp3";
+      case "good":
+      case "book":
+      default: return "/audio/chess/coach/good.mp3";
+    }
+  };
+
+  const speakCoachSeq = async (parts: Array<{ clip?: string | null; detail?: string }>) => {
+    if (!coachVoiceRef.current) return;
+    const myId = ++speakSeqIdRef.current;
+    stopSpeaking();
+    for (const part of parts) {
+      if (!coachVoiceRef.current || speakSeqIdRef.current !== myId) return;
+      let played = false;
+      if (part.clip) {
+        try {
+          await playAudioFile(part.clip);
+          played = true;
+        } catch {
+          played = false;
+        }
+      }
+      if (!coachVoiceRef.current || speakSeqIdRef.current !== myId) return;
+      const detail = (part.detail || "").trim();
+      if (detail) {
+        // If the custom clip played, follow with the short move-specific detail.
+        // If no clip played, speak the detail as the fallback.
+        await new Promise<void>((resolve) => {
+          speakText(detail, { rate: 0.96, pitch: 1.02, onEnd: resolve, onError: () => resolve() });
+        });
+      } else if (!played) {
+        // Nothing to play at all.
+      }
+    }
   };
 
   const hl: Record<string, Hl> = {};
@@ -173,6 +219,7 @@ export default function SandboxPage() {
     lastEvalRef.current = 0;
     busyRef.current = false;
     if (engineRef.current) { engineRef.current.clearQueue(); engineRef.current.stop(); }
+    speakSeqIdRef.current++;
     stopSpeaking();
   };
 
@@ -186,14 +233,25 @@ export default function SandboxPage() {
     busyRef.current = false;
     const greeting = openingComment(null, []);
     pushCoachLog(greeting, "info");
-    // Speak synchronously inside the user gesture so browsers allow audio.
-    if (coachVoiceRef.current) speakText(greeting, { rate: 0.96, pitch: 1.02 });
+
     if (userSide === "b") {
-      // Coach plays white first.
+      // Coach plays white first: greeting then coach move.
       void (async () => {
         const reply = await coachMakeMove(new Chess(), [], 0);
-        if (reply && coachVoiceRef.current) speakText(reply, { rate: 0.96, pitch: 1.02 });
+        if (!coachVoiceRef.current) return;
+        const parts: Array<{ clip?: string | null; detail?: string }> = [
+          { clip: "/audio/chess/coach/greeting.mp3", detail: "" },
+        ];
+        if (reply) {
+          const detail = reply.moveSan ? `I played ${sanToSpeech(reply.moveSan)}.` : reply.text;
+          parts.push({ clip: clipFor(reply.quality, "coach", reply.text.toLowerCase().includes("checkmate"), false), detail });
+        }
+        void speakCoachSeq(parts);
       })();
+    } else {
+      if (coachVoiceRef.current) {
+        void speakCoachSeq([{ clip: "/audio/chess/coach/greeting.mp3", detail: "" }]);
+      }
     }
   };
 
@@ -215,7 +273,7 @@ export default function SandboxPage() {
     return `${pick.from}${pick.to}${pick.promotion ?? ""}`;
   };
 
-  const coachMakeMove = async (g: Chess, _hist: Move[], evalBeforeCp: number | null): Promise<string | null> => {
+  const coachMakeMove = async (g: Chess, _hist: Move[], evalBeforeCp: number | null): Promise<CoachComment | null> => {
     if (busyRef.current) return null;
     busyRef.current = true;
     setCoachThinking(true);
@@ -286,10 +344,12 @@ export default function SandboxPage() {
         isCheckmate: current.isCheckmate(),
         isDraw: current.isDraw() || current.isStalemate(),
       });
+      comment.moveSan = mv.san;
+      comment.by = "coach";
 
       lastEvalRef.current = evalAfterCp;
       pushCoachLog(comment.text, comment.tone);
-      return comment.text;
+      return comment;
     } catch (e) {
       console.error("Coach move error", e);
       // Last-resort: try a random legal move so the coach still plays.
@@ -310,14 +370,14 @@ export default function SandboxPage() {
               historyRef.current = newHist;
               const text = `I'll play ${mv.san}. Let's keep going.`;
               pushCoachLog(text, "info");
-              return text;
+              return { text, tone: "info" };
             }
           }
         }
       } catch { /* ignore */ }
       const msg = "I couldn't make a move just now. You can keep playing or reset the game.";
       pushCoachLog(msg, "warn");
-      return msg;
+      return { text: msg, tone: "warn" };
     } finally {
       busyRef.current = false;
       setCoachThinking(false);
@@ -367,20 +427,34 @@ export default function SandboxPage() {
         isCheckmate: gameRef.current.isCheckmate(),
         isDraw: gameRef.current.isDraw() || gameRef.current.isStalemate(),
       });
+      comment.moveSan = mv.san;
+      comment.by = "user";
 
       lastEvalRef.current = evalAfterCp;
       pushCoachLog(comment.text, comment.tone);
 
       // If game over after user's move, speak and stop.
       if (gameRef.current.isGameOver()) {
-        if (coachVoiceRef.current) speakText(comment.text, { rate: 0.96, pitch: 1.02 });
+        if (coachVoiceRef.current) {
+          const detail = comment.moveSan ? `You played ${sanToSpeech(comment.moveSan)}.` : "";
+          void speakCoachSeq([{ clip: clipFor(comment.quality, "user", true, openingChanged), detail }]);
+        }
         return;
       }
 
       // Coach replies.
       const coachReply = await coachMakeMove(gameRef.current, gameRef.current.history({ verbose: true }), evalAfterCp);
-      const combined = coachReply ? `${comment.text} ${coachReply}` : comment.text;
-      if (coachVoiceRef.current) speakText(combined, { rate: 0.96, pitch: 1.02 });
+      if (coachVoiceRef.current) {
+        const userDetail = comment.moveSan ? `You played ${sanToSpeech(comment.moveSan)}.` : "";
+        const parts: Array<{ clip?: string | null; detail?: string }> = [
+          { clip: clipFor(comment.quality, "user", false, openingChanged), detail: userDetail },
+        ];
+        if (coachReply) {
+          const coachDetail = coachReply.moveSan ? `I played ${sanToSpeech(coachReply.moveSan)}.` : coachReply.text;
+          parts.push({ clip: clipFor(coachReply.quality, "coach", coachReply.text.toLowerCase().includes("checkmate"), false), detail: coachDetail });
+        }
+        void speakCoachSeq(parts);
+      }
     } catch (e) {
       console.error("Coach analysis error", e);
       // Still let the coach try to move.
@@ -397,13 +471,27 @@ export default function SandboxPage() {
         isCheckmate: gameRef.current.isCheckmate(),
         isDraw: gameRef.current.isDraw() || gameRef.current.isStalemate(),
       });
+      comment.moveSan = mv.san;
+      comment.by = "user";
       pushCoachLog(comment.text, comment.tone);
       if (!gameRef.current.isGameOver()) {
         const coachReply = await coachMakeMove(gameRef.current, gameRef.current.history({ verbose: true }), lastEvalRef.current);
-        const combined = coachReply ? `${comment.text} ${coachReply}` : comment.text;
-        if (coachVoiceRef.current) speakText(combined, { rate: 0.96, pitch: 1.02 });
+        if (coachVoiceRef.current) {
+          const userDetail = comment.moveSan ? `You played ${sanToSpeech(comment.moveSan)}.` : "";
+          const parts: Array<{ clip?: string | null; detail?: string }> = [
+            { clip: clipFor(comment.quality, "user", false, openingChanged), detail: userDetail },
+          ];
+          if (coachReply) {
+            const coachDetail = coachReply.moveSan ? `I played ${sanToSpeech(coachReply.moveSan)}.` : coachReply.text;
+            parts.push({ clip: clipFor(coachReply.quality, "coach", coachReply.text.toLowerCase().includes("checkmate"), false), detail: coachDetail });
+          }
+          void speakCoachSeq(parts);
+        }
       } else {
-        if (coachVoiceRef.current) speakText(comment.text, { rate: 0.96, pitch: 1.02 });
+        if (coachVoiceRef.current) {
+          const detail = comment.moveSan ? `You played ${sanToSpeech(comment.moveSan)}.` : "";
+          void speakCoachSeq([{ clip: clipFor(comment.quality, "user", true, openingChanged), detail }]);
+        }
       }
     }
   };
@@ -720,7 +808,7 @@ export default function SandboxPage() {
                       const next = !coachVoice;
                       setCoachVoice(next);
                       coachVoiceRef.current = next;
-                      if (!next) stopSpeaking();
+                      if (!next) { speakSeqIdRef.current++; stopSpeaking(); }
                     }}
                     className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                       coachVoice ? "chess-btn-primary" : "chess-btn"

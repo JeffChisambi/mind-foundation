@@ -82,6 +82,7 @@ export function cleanForSpeech(text: string): string {
 // ---------- audio file playback ----------
 
 let currentAudio: HTMLAudioElement | null = null;
+let currentAudioResolve: (() => void) | null = null;
 
 function stopAudioEl() {
   if (currentAudio) {
@@ -93,6 +94,11 @@ function stopAudioEl() {
     }
     currentAudio = null;
   }
+  if (currentAudioResolve) {
+    const r = currentAudioResolve;
+    currentAudioResolve = null;
+    r();
+  }
 }
 
 /** Play a pre-generated audio file. Resolves on end, rejects on error/missing. */
@@ -101,16 +107,28 @@ export function playAudioFile(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const audio = new Audio(src);
     currentAudio = audio;
-    audio.onended = () => {
+    const finish = (ok: boolean) => {
       if (currentAudio === audio) currentAudio = null;
+      if (currentAudioResolve === finishResolve) currentAudioResolve = null;
+      if (ok) resolve();
+      else reject(new Error("audio load failed"));
+    };
+    const finishResolve = () => {
+      if (currentAudio === audio) currentAudio = null;
+      currentAudioResolve = null;
       resolve();
     };
+    // When stopped externally, stopAudioEl() will call currentAudioResolve.
+    currentAudioResolve = finishResolve;
+    audio.onended = () => finish(true);
     audio.onerror = () => {
       if (currentAudio === audio) currentAudio = null;
+      if (currentAudioResolve === finishResolve) currentAudioResolve = null;
       reject(new Error("audio load failed"));
     };
     audio.play().catch((e) => {
       if (currentAudio === audio) currentAudio = null;
+      if (currentAudioResolve === finishResolve) currentAudioResolve = null;
       reject(e);
     });
   });
