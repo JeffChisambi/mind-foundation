@@ -1,0 +1,118 @@
+import { useEffect, useState } from "react";
+import LandingPage from "./LandingPage";
+import CardsTrainer from "./cards/CardsTrainer";
+import MnemoApp from "./mnemo/App";
+import MathApp from "./math/App";
+import ChessApp from "./chess/App";
+import LawsApp from "./laws/App";
+import Palace100App from "./palace100/App";
+
+type Side = "landing" | "cards" | "mnemo" | "math" | "chess" | "laws" | "palace100";
+
+const MNEMO_HASHES = new Set(["mnemo", "learn", "codebook", "drill", "lab", "progress"]);
+const MATH_HASHES = new Set(["math", "major", "squares", "cubes", "times", "primes", "powers"]);
+
+function sideFromHash(): Side {
+  if (typeof window === "undefined") return "landing";
+  const h = window.location.hash.replace("#", "").toLowerCase();
+  if (h === "cards") return "cards";
+  if (h === "chess") return "chess";
+  if (h === "laws") return "laws";
+  if (h === "palace100") return "palace100";
+  if (MNEMO_HASHES.has(h)) return "mnemo";
+  if (MATH_HASHES.has(h)) return "math";
+  return "landing";
+}
+
+export default function App() {
+  const [side, setSide] = useState<Side>(sideFromHash);
+
+  useEffect(() => {
+    const onHash = () => setSide(sideFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  useEffect(() => {
+    if (side === "cards") {
+      document.title = "Number \u2192 Letter Trainer";
+    } else if (side === "mnemo") {
+      document.title = "Mnemo 100 \u00b7 Number Memory Trainer";
+    } else if (side === "math") {
+      document.title = "Major Math Memory \u00b7 Squares, Cubes, Primes & Times Tables";
+    } else if (side === "chess") {
+      document.title = "Chess Major System Memory Lab";
+    } else if (side === "laws") {
+      document.title = "The Palace of Power \u00b7 48 Laws of Power";
+    } else if (side === "palace100") {
+      document.title = "The Peg Palace of 100 \u00b7 Major System Memory Palace";
+    } else {
+      document.title = "Number Memory Studio";
+    }
+  }, [side]);
+
+  function navigateTo(next: Side) {
+    setSide(next);
+    if (next === "landing") {
+      window.location.hash = "home";
+    } else if (next === "cards") {
+      window.location.hash = "cards";
+    } else if (next === "mnemo") {
+      window.location.hash = "learn";
+    } else if (next === "math") {
+      window.location.hash = "math";
+    } else if (next === "chess") {
+      window.location.hash = "chess";
+    } else if (next === "laws") {
+      window.location.hash = "laws";
+    } else {
+      window.location.hash = "palace100";
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  if (side === "cards") {
+    return (
+      <CardsTrainer
+        onBack={() => navigateTo("landing")}
+        onSwitchSide={() => navigateTo("mnemo")}
+      />
+    );
+  }
+
+  if (side === "mnemo") {
+    return (
+      <MnemoApp
+        onBack={() => navigateTo("landing")}
+        onSwitchSide={() => navigateTo("cards")}
+      />
+    );
+  }
+
+  if (side === "math") {
+    return <MathApp onBack={() => navigateTo("landing")} />;
+  }
+
+  if (side === "chess") {
+    return <ChessApp onBack={() => navigateTo("landing")} />;
+  }
+
+  if (side === "laws") {
+    return <LawsApp onBack={() => navigateTo("landing")} />;
+  }
+
+  if (side === "palace100") {
+    return <Palace100App onBack={() => navigateTo("landing")} />;
+  }
+
+  return (
+    <LandingPage
+      onSelectCards={() => navigateTo("cards")}
+      onSelectMnemo={() => navigateTo("mnemo")}
+      onSelectMath={() => navigateTo("math")}
+      onSelectChess={() => navigateTo("chess")}
+      onSelectLaws={() => navigateTo("laws")}
+      onSelectPalace100={() => navigateTo("palace100")}
+    />
+  );
+}
