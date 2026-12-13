@@ -4,7 +4,7 @@ import Board, { type Hl } from "./Board";
 import { Btn, Card } from "./ui";
 import { palaceFor, START_FEN, pieceImg, type PSlot } from "../data/core";
 import { fenToMap, stationLine, record, moveEffect } from "../lib/util";
-import { sanToSpeech, speakText, stopSpeaking } from "../lib/speech";
+import { sanToSpeech, speakText, stopSpeaking, playAudioFile } from "../lib/speech";
 import { playMoveSound, playWrongSound } from "../lib/sound";
 
 interface Props {
@@ -19,6 +19,7 @@ interface Props {
   initialSide?: "w" | "b" | "both";
   opponentLabel?: string;
   onPerfect?: () => void;
+  audioKey?: string; // e.g. "game-0" -> /audio/chess/voice/game-0-ply-0.mp3
 }
 
 export default function LineTrainer({
@@ -33,6 +34,7 @@ export default function LineTrainer({
   initialSide = "both",
   opponentLabel = "Stockfish",
   onPerfect,
+  audioKey,
 }: Props) {
   const verbose = useMemo<Move[]>(() => { const g = new Chess(startFen); return moves.map((s) => g.move(s)); }, [moves, startFen]);
   const nStations = perFull ? Math.ceil(moves.length / 2) : moves.length;
@@ -123,26 +125,38 @@ export default function LineTrainer({
     const moveNum = `${Math.floor(moveIdx / 2) + 1}${moveIdx % 2 === 0 ? "" : ", black"}`;
     const note = notes[moveIdx] ? `${notes[moveIdx]}. ` : "";
     const effect = moveEffect(m);
-    speakText(`Move ${moveNum}: ${sanToSpeech(m.san)}. ${note}${effect}`, {
-      onEnd: () => {
-        if (continueAfter && autoListenRef.current) {
-          if (moveIdx + 1 < moves.length) {
-            const nextMoveIdx = moveIdx + 1;
-            setPly(nextMoveIdx + 1);
-            speakMoveAt(nextMoveIdx, true);
-          } else {
-            setAutoListen(false);
-            setSpeaking(false);
-          }
+    const text = `Move ${moveNum}: ${sanToSpeech(m.san)}. ${note}${effect}`;
+    const audioSrc = audioKey ? `/audio/chess/voice/${audioKey}-ply-${moveIdx}.mp3` : null;
+
+    const advance = () => {
+      if (continueAfter && autoListenRef.current) {
+        if (moveIdx + 1 < moves.length) {
+          const nextMoveIdx = moveIdx + 1;
+          setPly(nextMoveIdx + 1);
+          speakMoveAt(nextMoveIdx, true);
         } else {
+          setAutoListen(false);
           setSpeaking(false);
         }
-      },
-      onError: () => {
-        setAutoListen(false);
+      } else {
         setSpeaking(false);
-      },
-    });
+      }
+    };
+    const fail = () => {
+      setAutoListen(false);
+      setSpeaking(false);
+    };
+
+    if (audioSrc) {
+      playAudioFile(audioSrc)
+        .then(advance)
+        .catch(() => {
+          if (continueAfter && !autoListenRef.current) { fail(); return; }
+          speakText(text, { onEnd: advance, onError: fail });
+        });
+      return;
+    }
+    speakText(text, { onEnd: advance, onError: fail });
   };
 
   const toggleAutoListen = () => {

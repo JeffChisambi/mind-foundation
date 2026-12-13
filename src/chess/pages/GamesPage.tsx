@@ -49,6 +49,7 @@ function GameView({ g, idx, onPass }: { g: G; idx: number; onPass: () => void })
           kind="game"
           initialMode="learn"
           opponentLabel="Stockfish 19"
+          audioKey={`game-${idx}`}
         />
       )}
       {tab === "practice" && (
@@ -63,6 +64,7 @@ function GameView({ g, idx, onPass }: { g: G; idx: number; onPass: () => void })
           initialMode="recall"
           initialSide="w"
           opponentLabel="Stockfish 19"
+          audioKey={`game-${idx}`}
           onPerfect={onPass}
         />
       )}
