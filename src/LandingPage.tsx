@@ -68,6 +68,19 @@ function readPalace100Summary(): { learned: number; sessions: number } {
   }
 }
 
+function readSorobanSummary(): { lessons: number; drills: number } {
+  try {
+    const raw = window.localStorage.getItem("soroban-lab-v1");
+    if (!raw) return { lessons: 0, drills: 0 };
+    const parsed = JSON.parse(raw) as { lessonsDone?: Record<string, boolean>; totalDrills?: number };
+    const lessons = parsed.lessonsDone ? Object.values(parsed.lessonsDone).filter(Boolean).length : 0;
+    const drills = typeof parsed.totalDrills === "number" ? parsed.totalDrills : 0;
+    return { lessons, drills };
+  } catch {
+    return { lessons: 0, drills: 0 };
+  }
+}
+
 export default function LandingPage({
   onSelectCards,
   onSelectMnemo,
@@ -75,6 +88,7 @@ export default function LandingPage({
   onSelectChess,
   onSelectLaws,
   onSelectPalace100,
+  onSelectSoroban,
 }: {
   onSelectCards: () => void;
   onSelectMnemo: () => void;
@@ -82,6 +96,7 @@ export default function LandingPage({
   onSelectChess: () => void;
   onSelectLaws: () => void;
   onSelectPalace100: () => void;
+  onSelectSoroban: () => void;
 }) {
   const best10Time = loadBestTime();
   const mnemo = readMnemoSummary();
@@ -89,6 +104,7 @@ export default function LandingPage({
   const chess = readChessSummary();
   const laws = readLawsSummary();
   const palace100 = readPalace100Summary();
+  const soroban = readSorobanSummary();
 
   return (
     <main className="theme-hub min-h-screen px-5 py-12 sm:px-8 sm:py-16">
@@ -569,6 +585,77 @@ export default function LandingPage({
                 className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-amber-300 to-amber-600 px-6 text-sm font-bold text-slate-950 shadow-[0_10px_25px_-10px_rgba(245,158,11,0.55)] transition hover:brightness-110 active:scale-[0.98]"
               >
                 Enter Peg Palace 100 <span aria-hidden="true">&rarr;</span>
+              </button>
+            </div>
+          </article>
+
+          {/* Side 7: Mental Soroban */}
+          <article className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-amber-400/30 bg-[#120d08] p-6 shadow-2xl transition-transform duration-200 hover:-translate-y-1 sm:p-7 md:col-span-2">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-amber-500/15 blur-3xl"
+            />
+
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="rounded-full border border-amber-400/35 bg-amber-400/10 px-3 py-1 text-xs font-semibold text-amber-200">
+                  Side 7 &middot; Mental Soroban
+                </span>
+                {(soroban.lessons > 0 || soroban.drills > 0) && (
+                  <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 font-mono text-xs font-semibold text-amber-200">
+                    {soroban.lessons} lessons &middot; {soroban.drills} drills
+                  </span>
+                )}
+              </div>
+
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 sm:items-center">
+                <div className="rounded-2xl border border-amber-400/20 bg-black/30 p-4">
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-400">
+                    <span>VISUALIZE &rarr; CALCULATE &rarr; BEAT THE CLOCK</span>
+                    <span className="text-amber-300">Anzan</span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                    {[
+                      { n: "+", label: "Friends of 5 & 10", note: "fast addition" },
+                      { n: "−", label: "Borrow with complements", note: "clean subtraction" },
+                      { n: "×", label: "Cross & partial products", note: "big multiplication" },
+                      { n: "÷", label: "Estimate & adjust", note: "mental division" },
+                    ].map((item) => (
+                      <div key={item.n} className="rounded-lg border border-amber-400/20 bg-black/35 px-2.5 py-2">
+                        <div className="font-mono text-[10px] font-bold text-amber-300">{item.n}</div>
+                        <div className="truncate font-semibold text-[#f5ead8]">{item.label}</div>
+                        <div className="text-[10px] text-slate-400">{item.note}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h2 className="font-display text-2xl font-extrabold tracking-tight text-amber-200">
+                    Mental Soroban <span className="text-orange-300">Lab</span>
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                    Train the abacus-in-your-mind method used by rapid mental calculators. Clear lessons for addition,
+                    subtraction, multiplication, and division of large numbers — plus timed drills and flash anzan.
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-1.5">
+                    {["🧮 Soroban Basics", "➕➖ Complements", "✖️➗ Big Numbers", "⏱ Timed Drills", "⚡ Flash Anzan"].map((tag) => (
+                      <span key={tag} className="rounded-md border border-amber-400/20 bg-white/[0.04] px-2 py-1 text-[11px] font-medium text-slate-200">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-7">
+              <button
+                type="button"
+                onClick={onSelectSoroban}
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-amber-300 to-orange-500 px-6 text-sm font-bold text-slate-950 shadow-[0_10px_25px_-10px_rgba(245,158,11,0.55)] transition hover:brightness-110 active:scale-[0.98]"
+              >
+                Open Mental Soroban <span aria-hidden="true">&rarr;</span>
               </button>
             </div>
           </article>

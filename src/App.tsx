@@ -6,11 +6,13 @@ import MathApp from "./math/App";
 import ChessApp from "./chess/App";
 import LawsApp from "./laws/App";
 import Palace100App from "./palace100/App";
+import SorobanApp from "./soroban/App";
 
-type Side = "landing" | "cards" | "mnemo" | "math" | "chess" | "laws" | "palace100";
+type Side = "landing" | "cards" | "mnemo" | "math" | "chess" | "laws" | "palace100" | "soroban";
 
 const MNEMO_HASHES = new Set(["mnemo", "learn", "codebook", "drill", "lab", "progress"]);
 const MATH_HASHES = new Set(["math", "major", "squares", "cubes", "times", "primes", "powers"]);
+const SOROBAN_HASHES = new Set(["soroban", "soroban-learn", "soroban-drill"]);
 
 function sideFromHash(): Side {
   if (typeof window === "undefined") return "landing";
@@ -19,6 +21,7 @@ function sideFromHash(): Side {
   if (h === "chess") return "chess";
   if (h === "laws") return "laws";
   if (h === "palace100") return "palace100";
+  if (SOROBAN_HASHES.has(h)) return "soroban";
   if (MNEMO_HASHES.has(h)) return "mnemo";
   if (MATH_HASHES.has(h)) return "math";
   return "landing";
@@ -46,6 +49,8 @@ export default function App() {
       document.title = "The Palace of Power \u00b7 48 Laws of Power";
     } else if (side === "palace100") {
       document.title = "The Peg Palace of 100 \u00b7 Major System Memory Palace";
+    } else if (side === "soroban") {
+      document.title = "Mental Soroban \u00b7 Lightning Math";
     } else {
       document.title = "Number Memory Studio";
     }
@@ -65,6 +70,8 @@ export default function App() {
       window.location.hash = "chess";
     } else if (next === "laws") {
       window.location.hash = "laws";
+    } else if (next === "soroban") {
+      window.location.hash = "soroban";
     } else {
       window.location.hash = "palace100";
     }
@@ -105,6 +112,10 @@ export default function App() {
     return <Palace100App onBack={() => navigateTo("landing")} />;
   }
 
+  if (side === "soroban") {
+    return <SorobanApp onBack={() => navigateTo("landing")} />;
+  }
+
   return (
     <LandingPage
       onSelectCards={() => navigateTo("cards")}
@@ -113,6 +124,7 @@ export default function App() {
       onSelectChess={() => navigateTo("chess")}
       onSelectLaws={() => navigateTo("laws")}
       onSelectPalace100={() => navigateTo("palace100")}
+      onSelectSoroban={() => navigateTo("soroban")}
     />
   );
 }
