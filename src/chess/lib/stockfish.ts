@@ -28,6 +28,7 @@ export class StockfishEngine {
   private listeners: Array<(line: string) => void> = [];
   private initPromise: Promise<void> | null = null;
   private dead = false;
+  private currentTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private workerUrl = "/engine/stockfish-19-lite-single.js") {}
 
@@ -39,9 +40,18 @@ export class StockfishEngine {
         const w = new Worker(this.workerUrl);
         this.worker = w;
         let resolved = false;
+        const timer = setTimeout(() => {
+          if (resolved) return;
+          resolved = true;
+          this.dead = true;
+          try { w.terminate(); } catch { /* ignore */ }
+          this.worker = null;
+          reject(new Error("Stockfish init timeout"));
+        }, 15000);
         const onReady = () => {
           if (resolved) return;
           resolved = true;
+          clearTimeout(timer);
           this.ready = true;
           resolve();
         };
@@ -50,10 +60,13 @@ export class StockfishEngine {
           this.handleLine(line, onReady);
         };
         w.onerror = (err) => {
-          this.dead = true;
           if (!resolved) {
             resolved = true;
+            clearTimeout(timer);
+            this.dead = true;
             reject(new Error("Stockfish worker failed to load"));
+          } else {
+            this.dead = true;
           }
           if (this.current) {
             this.current.reject(new Error("Stockfish worker error"));
@@ -90,6 +103,7 @@ export class StockfishEngine {
     }
 
     if (line.startsWith("bestmove ") && this.current) {
+      if (this.currentTimer) { clearTimeout(this.currentTimer); this.currentTimer = null; }
       const parts = line.split(/\s+/);
       const bestMove = parts[1] ?? "(none)";
       const ponderIdx = parts.indexOf("ponder");
@@ -118,6 +132,18 @@ export class StockfishEngine {
     } else {
       this.worker?.postMessage(`go movetime ${next.movetime}`);
     }
+    // Safety timeout: if no bestmove arrives, fail this request.
+    const ms = next.depth ? 15000 : Math.max(3000, next.movetime + 5000);
+    this.currentTimer = setTimeout(() => {
+      if (this.current === next) {
+        this.current = null;
+        this.lastScore = null;
+        this.currentTimer = null;
+        try { this.worker?.postMessage("stop"); } catch { /* ignore */ }
+        next.reject(new Error("Stockfish analyze timeout"));
+        this.pump();
+      }
+    }, ms);
   }
 
   async analyze(fen: string, opts?: { movetime?: number; depth?: number }): Promise<EngineResult> {
@@ -153,6 +179,7 @@ export class StockfishEngine {
 
   destroy() {
     this.clearQueue();
+    if (this.currentTimer) { clearTimeout(this.currentTimer); this.currentTimer = null; }
     if (this.current) {
       this.current.reject(new Error("destroyed"));
       this.current = null;
