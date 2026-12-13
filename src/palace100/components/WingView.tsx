@@ -3,6 +3,26 @@ import { wingOfPeg } from "../data/wings";
 import { pegByN, pegsInWing } from "../data/pegs";
 import { masteryOf, MASTERY_STYLE, setLearned, toggleLearned, useStore } from "../lib/store";
 
+function pegImagePath(code: string, word: string) {
+  return `/major-pegs/${code}-${word.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+}
+
+function PegImage({ code, word }: { code: string; word: string }) {
+  const [missing, setMissing] = useState(false);
+  const src = pegImagePath(code, word);
+  useEffect(() => setMissing(false), [src]);
+  if (missing) return null;
+  return (
+    <img
+      src={src}
+      alt={`${code} ${word}`}
+      loading="lazy"
+      onError={() => setMissing(true)}
+      className="w-full max-w-[280px] aspect-square object-cover rounded-2xl border border-amber-400/25 shadow-lg bg-black/30"
+    />
+  );
+}
+
 interface Props {
   pegN: number;
   onSelect: (n: number) => void;
@@ -167,6 +187,21 @@ export default function WingView({ pegN, onSelect, onBack, onDrillWing }: Props)
               {installed ? "✅ Installed" : "Mark installed"}
             </button>
           </div>
+        </div>
+
+        <div className="mt-5">
+          <Hidable hide={recall}>
+            <div className="flex flex-col sm:flex-row gap-4 items-start">
+              <PegImage code={peg.code} word={peg.word} />
+              <div className="text-sm text-[#cbd5e1] max-w-md">
+                <div className="label mb-1">Real-world image (memory aid)</div>
+                <p className="leading-relaxed">
+                  Use this real image to lock in the peg: <span className="text-white font-semibold">{peg.code} = {peg.word}</span>.
+                  The clearer and more vivid the picture feels, the faster the number-to-word recall becomes.
+                </p>
+              </div>
+            </div>
+          </Hidable>
         </div>
 
         <div className="mt-6 grid sm:grid-cols-2 gap-3">
