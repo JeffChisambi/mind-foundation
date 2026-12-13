@@ -158,12 +158,14 @@ export interface Station { spot: string; object: string; }
 export function objectAt(g: number): string { return `${ADJS[(g * 7) % ADJS.length]} ${NOUNS[g % NOUNS.length]}`; }
 // Each palace has its own building index (bid) and its own private range of object numbers (base) -> nothing repeats.
 export interface PSlot { bid: number; base: number; }
-export type PKind = "op" | "ga" | "misc" | "gm";
+export type PKind = "op" | "ga" | "misc" | "gm" | "bp";
 export function slot(kind: PKind, idx: number): PSlot {
   if (kind === "op") return { bid: idx, base: idx * 30 };
   if (kind === "ga") return { bid: 54 + idx, base: 1620 + idx * 40 };
   if (kind === "misc") return { bid: 69 + idx, base: 2220 + idx * 12 };
-  return { bid: 100 + idx, base: 2820 + idx * 40 };
+  if (kind === "gm") return { bid: 100 + idx, base: 2820 + idx * 40 };
+  // bp: brilliant puzzles – each puzzle gets its own palace
+  return { bid: 110 + idx, base: 4000 + idx * 12 };
 }
 export function palaceFor(sl: PSlot, n: number): { building: string; stations: Station[] } {
   const stations: Station[] = [];

@@ -8,6 +8,7 @@ import OpeningsPage from "./pages/OpeningsPage";
 import TacticsPage from "./pages/TacticsPage";
 import EndgamesPage from "./pages/EndgamesPage";
 import GamesPage from "./pages/GamesPage";
+import BrilliantPuzzlesPage from "./pages/BrilliantPuzzlesPage";
 import SandboxPage from "./pages/SandboxPage";
 import { ChessThemeProvider, useChessTheme } from "./lib/theme";
 import { BOARD_THEMES, PIECE_THEMES, getPieceUrl, type BoardThemeId } from "./data/pieceAssets";
@@ -319,6 +320,7 @@ function ChessShell({ onBack }: { onBack: () => void }) {
             {page === "tactics" && <TacticsPage />}
             {page === "endgames" && <EndgamesPage />}
             {page === "games" && <GamesPage />}
+            {page === "brilliant" && <BrilliantPuzzlesPage />}
           </>
         )}
       </main>

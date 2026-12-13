@@ -10,7 +10,8 @@ export type LevelId =
   | "openings"
   | "gambits"
   | "endgames"
-  | "games";
+  | "games"
+  | "brilliant";
 
 export interface LevelDef {
   num: number;
@@ -103,6 +104,15 @@ export const LEVELS: LevelDef[] = [
     navLabel: "9. 🤖 Games",
     desc: "Replay complete Stockfish 19 games from memory.",
     passRule: "Complete any Engine Game in Play vs Stockfish with 0 mistakes.",
+  },
+  {
+    num: 10,
+    id: "brilliant",
+    icon: "💎",
+    title: "50 Brilliant Puzzles",
+    navLabel: "10. 💎 Brilliant Puzzles",
+    desc: "Solve 50 brilliant chess puzzles and memorize each one with its own memory palace.",
+    passRule: "Score 100% on the Brilliant Puzzles quiz.",
   },
 ];
 
