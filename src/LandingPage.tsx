@@ -4,6 +4,7 @@ import { isLearned, type Stats } from "./mnemo/lib/store";
 import { masteredCount } from "./math/lib/progress";
 import { readStats as readChessStats } from "./chess/lib/util";
 import { MonsterPiece } from "./chess/components/SwampPieces";
+import { getModuleStatuses, moduleUnlockRequirement, type ModuleId } from "./lib/moduleProgress";
 
 function readMnemoSummary(): { learned: number; bestDigits: number } {
   try {
@@ -105,6 +106,8 @@ export default function LandingPage({
   const laws = readLawsSummary();
   const palace100 = readPalace100Summary();
   const soroban = readSorobanSummary();
+  const moduleStatus = getModuleStatuses();
+  const mod = (id: ModuleId) => moduleStatus[id];
 
   return (
     <main className="theme-hub min-h-screen px-5 py-12 sm:px-8 sm:py-16">
@@ -119,6 +122,9 @@ export default function LandingPage({
           <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-slate-400">
             Drill single-digit speed cards, master the 1&ndash;100 Major System codebook, train math facts, or memorise
             chess squares, openings, tactics, and endgames.
+          </p>
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-amber-200/80">
+            Modules unlock in order. Complete the current module to unlock the next one.
           </p>
         </header>
 
@@ -202,7 +208,7 @@ export default function LandingPage({
           </article>
 
           {/* Side 2: Mnemo 100 */}
-          <article className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-violet-400/25 bg-night-900 p-6 shadow-glow transition-transform duration-200 hover:-translate-y-1 sm:p-7">
+          <article className={`group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-violet-400/25 bg-night-900 p-6 shadow-glow transition-transform duration-200 ${mod("mnemo").unlocked ? "hover:-translate-y-1" : "opacity-55 saturate-50"} sm:p-7`}>
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-24 -right-24 h-60 w-60 rounded-full bg-violet-500/20 blur-3xl"
@@ -265,18 +271,26 @@ export default function LandingPage({
             </div>
 
             <div className="mt-7">
-              <button
-                type="button"
-                onClick={onSelectMnemo}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-600 via-violet-500 to-fuchsia-600 px-6 text-sm font-semibold text-white shadow-[0_10px_30px_-10px_rgba(139,92,246,0.85)] transition hover:from-violet-500 hover:to-fuchsia-500 active:scale-[0.98]"
-              >
-                Open Mnemo 100 <span aria-hidden="true">&rarr;</span>
-              </button>
+              {mod("mnemo").unlocked ? (
+                <button
+                  type="button"
+                  onClick={onSelectMnemo}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-600 via-violet-500 to-fuchsia-600 px-6 text-sm font-semibold text-white shadow-[0_10px_30px_-10px_rgba(139,92,246,0.85)] transition hover:from-violet-500 hover:to-fuchsia-500 active:scale-[0.98]"
+                >
+                  {mod("mnemo").completed ? "Open Mnemo 100 (Completed) " : "Open Mnemo 100 "}
+                  <span aria-hidden="true">&rarr;</span>
+                </button>
+              ) : (
+                <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center">
+                  <div className="text-sm font-semibold text-slate-300">🔒 Locked</div>
+                  <div className="mt-1 text-xs text-slate-500">{moduleUnlockRequirement("mnemo")}</div>
+                </div>
+              )}
             </div>
           </article>
 
           {/* Side 3: Major Math Memory */}
-          <article className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-cyan-400/25 bg-slate-900 p-6 shadow-[0_0_0_1px_rgba(255,255,255,0.05),0_18px_50px_-20px_rgba(6,182,212,0.45)] transition-transform duration-200 hover:-translate-y-1 sm:p-7">
+          <article className={`group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-cyan-400/25 bg-slate-900 p-6 shadow-[0_0_0_1px_rgba(255,255,255,0.05),0_18px_50px_-20px_rgba(6,182,212,0.45)] transition-transform duration-200 ${mod("math").unlocked ? "hover:-translate-y-1" : "opacity-55 saturate-50"} sm:p-7`}>
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-24 -right-24 h-60 w-60 rounded-full bg-cyan-500/20 blur-3xl"
@@ -339,18 +353,26 @@ export default function LandingPage({
             </div>
 
             <div className="mt-7">
-              <button
-                type="button"
-                onClick={onSelectMath}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-cyan-500 to-violet-500 px-6 text-sm font-semibold text-white shadow-[0_10px_30px_-10px_rgba(6,182,212,0.75)] transition hover:from-cyan-400 hover:to-violet-400 active:scale-[0.98]"
-              >
-                Open Math Memory <span aria-hidden="true">&rarr;</span>
-              </button>
+              {mod("math").unlocked ? (
+                <button
+                  type="button"
+                  onClick={onSelectMath}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-cyan-500 to-violet-500 px-6 text-sm font-semibold text-white shadow-[0_10px_30px_-10px_rgba(6,182,212,0.75)] transition hover:from-cyan-400 hover:to-violet-400 active:scale-[0.98]"
+                >
+                  {mod("math").completed ? "Open Math Memory (Completed) " : "Open Math Memory "}
+                  <span aria-hidden="true">&rarr;</span>
+                </button>
+              ) : (
+                <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center">
+                  <div className="text-sm font-semibold text-slate-300">🔒 Locked</div>
+                  <div className="mt-1 text-xs text-slate-500">{moduleUnlockRequirement("math")}</div>
+                </div>
+              )}
             </div>
           </article>
 
           {/* Side 4: Chess Major System Memory Lab */}
-          <article className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#a6f05a]/30 bg-gradient-to-br from-[#2f5a2a] via-[#1b3a1a] to-[#0f2410] p-6 text-[#e8ffd9] shadow-2xl transition-transform duration-200 hover:-translate-y-1 sm:p-7">
+          <article className={`group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#a6f05a]/30 bg-gradient-to-br from-[#2f5a2a] via-[#1b3a1a] to-[#0f2410] p-6 text-[#e8ffd9] shadow-2xl transition-transform duration-200 ${mod("chess").unlocked ? "hover:-translate-y-1" : "opacity-55 saturate-50"} sm:p-7`}>
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-24 -right-24 h-60 w-60 rounded-full bg-[#a6f05a]/15 blur-3xl"
@@ -422,18 +444,26 @@ export default function LandingPage({
             </div>
 
             <div className="mt-7">
-              <button
-                type="button"
-                onClick={onSelectChess}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#a6f05a] px-6 text-sm font-bold text-[#10300f] shadow-[0_10px_25px_-10px_rgba(166,240,90,0.6)] transition hover:bg-[#c0f986] active:scale-[0.98]"
-              >
-                Open Chess Lab <span aria-hidden="true">&rarr;</span>
-              </button>
+              {mod("chess").unlocked ? (
+                <button
+                  type="button"
+                  onClick={onSelectChess}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#a6f05a] px-6 text-sm font-bold text-[#10300f] shadow-[0_10px_25px_-10px_rgba(166,240,90,0.6)] transition hover:bg-[#c0f986] active:scale-[0.98]"
+                >
+                  {mod("chess").completed ? "Open Chess Lab (Completed) " : "Open Chess Lab "}
+                  <span aria-hidden="true">&rarr;</span>
+                </button>
+              ) : (
+                <div className="rounded-2xl border border-white/10 bg-black/25 px-4 py-3 text-center">
+                  <div className="text-sm font-semibold text-[#e8ffd9]">🔒 Locked</div>
+                  <div className="mt-1 text-xs text-[#e8ffd9]/60">{moduleUnlockRequirement("chess")}</div>
+                </div>
+              )}
             </div>
           </article>
 
           {/* Side 5: 48 Laws of Power Memory Palace */}
-          <article className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#e0b341]/30 bg-[#0c0a08] p-6 shadow-2xl transition-transform duration-200 hover:-translate-y-1 sm:p-7 md:col-span-2">
+          <article className={`group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#e0b341]/30 bg-[#0c0a08] p-6 shadow-2xl transition-transform duration-200 ${mod("laws").unlocked ? "hover:-translate-y-1" : "opacity-55 saturate-50"} sm:p-7 md:col-span-2`}>
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#e0b341]/15 blur-3xl transition-opacity group-hover:opacity-100"
@@ -502,18 +532,26 @@ export default function LandingPage({
             </div>
 
             <div className="mt-7">
-              <button
-                type="button"
-                onClick={onSelectLaws}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#f3d98b] to-[#d09a2a] px-6 text-sm font-bold text-[#261a04] shadow-[0_10px_25px_-10px_rgba(224,179,65,0.55)] transition hover:brightness-110 active:scale-[0.98]"
-              >
-                Enter Palace of Power <span aria-hidden="true">&rarr;</span>
-              </button>
+              {mod("laws").unlocked ? (
+                <button
+                  type="button"
+                  onClick={onSelectLaws}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#f3d98b] to-[#d09a2a] px-6 text-sm font-bold text-[#261a04] shadow-[0_10px_25px_-10px_rgba(224,179,65,0.55)] transition hover:brightness-110 active:scale-[0.98]"
+                >
+                  {mod("laws").completed ? "Enter Palace of Power (Completed) " : "Enter Palace of Power "}
+                  <span aria-hidden="true">&rarr;</span>
+                </button>
+              ) : (
+                <div className="rounded-2xl border border-[#e0b341]/20 bg-white/[0.03] px-4 py-3 text-center">
+                  <div className="text-sm font-semibold text-[#f3d98b]">🔒 Locked</div>
+                  <div className="mt-1 text-xs text-[#a39a85]">{moduleUnlockRequirement("laws")}</div>
+                </div>
+              )}
             </div>
           </article>
 
           {/* Side 6: The Peg Palace of 100 */}
-          <article className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-amber-400/30 bg-[#070b16] p-6 shadow-2xl transition-transform duration-200 hover:-translate-y-1 sm:p-7 md:col-span-2">
+          <article className={`group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-amber-400/30 bg-[#070b16] p-6 shadow-2xl transition-transform duration-200 ${mod("palace100").unlocked ? "hover:-translate-y-1" : "opacity-55 saturate-50"} sm:p-7 md:col-span-2`}>
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-sky-400/15 blur-3xl transition-opacity group-hover:opacity-100"
@@ -579,18 +617,26 @@ export default function LandingPage({
             </div>
 
             <div className="mt-7">
-              <button
-                type="button"
-                onClick={onSelectPalace100}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-amber-300 to-amber-600 px-6 text-sm font-bold text-slate-950 shadow-[0_10px_25px_-10px_rgba(245,158,11,0.55)] transition hover:brightness-110 active:scale-[0.98]"
-              >
-                Enter Peg Palace 100 <span aria-hidden="true">&rarr;</span>
-              </button>
+              {mod("palace100").unlocked ? (
+                <button
+                  type="button"
+                  onClick={onSelectPalace100}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-amber-300 to-amber-600 px-6 text-sm font-bold text-slate-950 shadow-[0_10px_25px_-10px_rgba(245,158,11,0.55)] transition hover:brightness-110 active:scale-[0.98]"
+                >
+                  {mod("palace100").completed ? "Enter Peg Palace 100 (Completed) " : "Enter Peg Palace 100 "}
+                  <span aria-hidden="true">&rarr;</span>
+                </button>
+              ) : (
+                <div className="rounded-2xl border border-amber-400/20 bg-white/[0.03] px-4 py-3 text-center">
+                  <div className="text-sm font-semibold text-amber-200">🔒 Locked</div>
+                  <div className="mt-1 text-xs text-slate-400">{moduleUnlockRequirement("palace100")}</div>
+                </div>
+              )}
             </div>
           </article>
 
           {/* Side 7: Mental Soroban */}
-          <article className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-amber-400/30 bg-[#120d08] p-6 shadow-2xl transition-transform duration-200 hover:-translate-y-1 sm:p-7 md:col-span-2">
+          <article className={`group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-amber-400/30 bg-[#120d08] p-6 shadow-2xl transition-transform duration-200 ${mod("soroban").unlocked ? "hover:-translate-y-1" : "opacity-55 saturate-50"} sm:p-7 md:col-span-2`}>
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-amber-500/15 blur-3xl"
@@ -650,13 +696,21 @@ export default function LandingPage({
             </div>
 
             <div className="mt-7">
-              <button
-                type="button"
-                onClick={onSelectSoroban}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-amber-300 to-orange-500 px-6 text-sm font-bold text-slate-950 shadow-[0_10px_25px_-10px_rgba(245,158,11,0.55)] transition hover:brightness-110 active:scale-[0.98]"
-              >
-                Open Mental Soroban <span aria-hidden="true">&rarr;</span>
-              </button>
+              {mod("soroban").unlocked ? (
+                <button
+                  type="button"
+                  onClick={onSelectSoroban}
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-amber-300 to-orange-500 px-6 text-sm font-bold text-slate-950 shadow-[0_10px_25px_-10px_rgba(245,158,11,0.55)] transition hover:brightness-110 active:scale-[0.98]"
+                >
+                  {mod("soroban").completed ? "Open Mental Soroban (Completed) " : "Open Mental Soroban "}
+                  <span aria-hidden="true">&rarr;</span>
+                </button>
+              ) : (
+                <div className="rounded-2xl border border-amber-400/20 bg-white/[0.03] px-4 py-3 text-center">
+                  <div className="text-sm font-semibold text-amber-200">🔒 Locked</div>
+                  <div className="mt-1 text-xs text-slate-400">{moduleUnlockRequirement("soroban")}</div>
+                </div>
+              )}
             </div>
           </article>
         </section>

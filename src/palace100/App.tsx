@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PalaceMap from "./components/PalaceMap";
 import WingView from "./components/WingView";
 import Drills from "./components/Drills";
 import Progress from "./components/Progress";
+import { useStore } from "./lib/store";
 
 type View = "palace" | "wing" | "drills" | "progress";
 
@@ -13,12 +14,32 @@ const TABS: { id: View; label: string; icon: string }[] = [
   { id: "progress", label: "Progress", icon: "📊" },
 ];
 
+const LEVELS_KEY = "palace100LevelsCompleted_v1";
+
 export default function Palace100App({ onBack }: { onBack: () => void }) {
+  const store = useStore();
   const [view, setView] = useState<View>("palace");
   const [pegN, setPegN] = useState(0);
   const [presetWing, setPresetWing] = useState<number | null>(null);
 
+  const unlocked: Record<View, boolean> = {
+    palace: true,
+    wing: true,
+    drills: store.learned.length >= 10,
+    progress: store.sessions >= 1,
+  };
+
+  useEffect(() => {
+    const levels = {
+      walk: store.learned.length >= 10,
+      drill: store.sessions >= 1,
+      mastery: store.learned.length >= 100,
+    };
+    try { localStorage.setItem(LEVELS_KEY, JSON.stringify(levels)); } catch { /* ignore */ }
+  }, [store.learned.length, store.sessions]);
+
   const go = (v: View) => {
+    if (!unlocked[v]) return;
     window.scrollTo({ top: 0 });
     setView(v);
   };
@@ -49,23 +70,30 @@ export default function Palace100App({ onBack }: { onBack: () => void }) {
             </button>
           </div>
           <nav className="flex gap-1">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => {
-                  if (t.id === "drills") setPresetWing(null);
-                  go(t.id);
-                }}
-                className="px-3 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer"
-                style={{
-                  background: view === t.id ? "rgba(245,158,11,0.18)" : "transparent",
-                  color: view === t.id ? "#fbbf24" : "#94a3b8",
-                }}
-              >
-                <span className="sm:mr-1.5">{t.icon}</span>
-                <span className="hidden sm:inline">{t.label}</span>
-              </button>
-            ))}
+            {TABS.map((t) => {
+              const locked = !unlocked[t.id];
+              const req = t.id === 'drills' ? 'Install 10 pegs in Walk to unlock' : t.id === 'progress' ? 'Complete 1 drill session to unlock' : '';
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => {
+                    if (locked) return;
+                    if (t.id === "drills") setPresetWing(null);
+                    go(t.id);
+                  }}
+                  disabled={locked}
+                  title={locked ? req : t.label}
+                  className="px-3 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+                  style={{
+                    background: view === t.id ? "rgba(245,158,11,0.18)" : "transparent",
+                    color: view === t.id ? "#fbbf24" : "#94a3b8",
+                  }}
+                >
+                  <span className="sm:mr-1.5">{locked ? "🔒" : t.icon}</span>
+                  <span className="hidden sm:inline">{t.label}</span>
+                </button>
+              );
+            })}
           </nav>
         </div>
       </header>

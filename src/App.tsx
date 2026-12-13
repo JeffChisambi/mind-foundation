@@ -7,8 +7,14 @@ import ChessApp from "./chess/App";
 import LawsApp from "./laws/App";
 import Palace100App from "./palace100/App";
 import SorobanApp from "./soroban/App";
+import { isModuleUnlocked, type ModuleId } from "./lib/moduleProgress";
 
 type Side = "landing" | "cards" | "mnemo" | "math" | "chess" | "laws" | "palace100" | "soroban";
+
+function isSideUnlocked(side: Side): boolean {
+  if (side === "landing") return true;
+  return isModuleUnlocked(side as ModuleId);
+}
 
 const MNEMO_HASHES = new Set(["mnemo", "learn", "codebook", "drill", "lab", "progress"]);
 const MATH_HASHES = new Set(["math", "major", "squares", "cubes", "times", "primes", "powers"]);
@@ -17,14 +23,16 @@ const SOROBAN_HASHES = new Set(["soroban", "soroban-learn", "soroban-drill"]);
 function sideFromHash(): Side {
   if (typeof window === "undefined") return "landing";
   const h = window.location.hash.replace("#", "").toLowerCase();
-  if (h === "cards") return "cards";
-  if (h === "chess") return "chess";
-  if (h === "laws") return "laws";
-  if (h === "palace100") return "palace100";
-  if (SOROBAN_HASHES.has(h)) return "soroban";
-  if (MNEMO_HASHES.has(h)) return "mnemo";
-  if (MATH_HASHES.has(h)) return "math";
-  return "landing";
+  let side: Side = "landing";
+  if (h === "cards") side = "cards";
+  else if (h === "chess") side = "chess";
+  else if (h === "laws") side = "laws";
+  else if (h === "palace100") side = "palace100";
+  else if (SOROBAN_HASHES.has(h)) side = "soroban";
+  else if (MNEMO_HASHES.has(h)) side = "mnemo";
+  else if (MATH_HASHES.has(h)) side = "math";
+  if (!isSideUnlocked(side)) return "landing";
+  return side;
 }
 
 export default function App() {
@@ -57,6 +65,12 @@ export default function App() {
   }, [side]);
 
   function navigateTo(next: Side) {
+    if (!isSideUnlocked(next)) {
+      setSide("landing");
+      window.location.hash = "home";
+      window.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
     setSide(next);
     if (next === "landing") {
       window.location.hash = "home";

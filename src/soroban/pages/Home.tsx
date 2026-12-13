@@ -1,5 +1,5 @@
 import { LESSONS } from '../lib/lessons';
-import { getProgress } from '../lib/progress';
+import { getProgress, getSorobanLevels, isSectionUnlocked } from '../lib/progress';
 import SorobanBoard from '../components/SorobanBoard';
 
 const SECTIONS: { id: string; title: string; icon: string; color: string; desc: string }[] = [
@@ -12,6 +12,7 @@ const SECTIONS: { id: string; title: string; icon: string; color: string; desc: 
 
 export default function Home({ go }: { go: (p: string) => void }) {
   const prog = getProgress();
+  const levels = getSorobanLevels();
   const doneCount = LESSONS.filter((l) => prog.lessonsDone[l.id]).length;
 
   return (
@@ -34,8 +35,13 @@ export default function Home({ go }: { go: (p: string) => void }) {
               <button onClick={() => go('learn')} className="rounded-xl bg-amber-400 hover:bg-amber-300 px-6 py-3 font-bold text-slate-900">
                 Start lessons
               </button>
-              <button onClick={() => go('drill')} className="rounded-xl bg-white/10 hover:bg-white/15 px-6 py-3 font-bold text-white">
-                Open speed drills
+              <button
+                onClick={() => levels.basics && go('drill')}
+                disabled={!levels.basics}
+                title={levels.basics ? 'Open speed drills' : 'Complete the Basics lessons to unlock Speed Drills'}
+                className={`rounded-xl px-6 py-3 font-bold transition ${levels.basics ? 'bg-white/10 hover:bg-white/15 text-white' : 'bg-white/5 text-slate-500 cursor-not-allowed'}`}
+              >
+                {levels.basics ? 'Open speed drills' : '🔒 Speed drills (complete Basics)'}
               </button>
             </div>
             <div className="mt-5 flex flex-wrap gap-4 text-sm text-slate-400">
@@ -60,18 +66,22 @@ export default function Home({ go }: { go: (p: string) => void }) {
           {SECTIONS.map((s) => {
             const lessons = LESSONS.filter((l) => l.section === s.id);
             const done = lessons.filter((l) => prog.lessonsDone[l.id]).length;
+            const unlocked = isSectionUnlocked(s.id);
             return (
               <button
                 key={s.id}
-                onClick={() => go(`learn:${s.id}`)}
-                className="group text-left rounded-2xl border border-white/10 bg-slate-900/70 p-5 hover:border-white/25 hover:-translate-y-0.5 transition"
+                onClick={() => unlocked && go(`learn:${s.id}`)}
+                disabled={!unlocked}
+                className={`group text-left rounded-2xl border border-white/10 bg-slate-900/70 p-5 transition ${
+                  unlocked ? 'hover:border-white/25 hover:-translate-y-0.5' : 'opacity-55 cursor-not-allowed'
+                }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className={`h-12 w-12 rounded-xl bg-gradient-to-br ${s.color} grid place-items-center text-2xl shadow-lg`}>{s.icon}</div>
+                  <div className={`h-12 w-12 rounded-xl bg-gradient-to-br ${s.color} grid place-items-center text-2xl shadow-lg`}>{unlocked ? s.icon : '🔒'}</div>
                   <span className="text-xs font-semibold text-slate-400">{done}/{lessons.length} done</span>
                 </div>
                 <h3 className="mt-4 text-xl font-bold text-white">{s.title}</h3>
-                <p className="mt-1 text-sm text-slate-400 min-h-[40px]">{s.desc}</p>
+                <p className="mt-1 text-sm text-slate-400 min-h-[40px]">{unlocked ? s.desc : 'Complete the previous section to unlock this one.'}</p>
                 <div className="mt-4 h-1.5 rounded-full bg-white/10 overflow-hidden">
                   <div className={`h-full bg-gradient-to-r ${s.color}`} style={{ width: `${lessons.length ? (done / lessons.length) * 100 : 0}%` }} />
                 </div>

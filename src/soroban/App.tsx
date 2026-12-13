@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Home from './pages/Home';
 import Learn from './pages/Learn';
 import DrillPage from './pages/DrillPage';
+import { getSorobanLevels, isSectionUnlocked } from './lib/progress';
 
 type PageId = 'home' | 'learn' | 'drill';
 
@@ -21,17 +22,24 @@ function fromHash(): PageId {
 export default function SorobanApp({ onBack }: { onBack: () => void }) {
   const [page, setPage] = useState<PageId>(fromHash);
   const [learnSection, setLearnSection] = useState<string | undefined>(undefined);
+  const levels = getSorobanLevels();
+  const drillUnlocked = levels.basics;
 
   useEffect(() => {
-    const onHash = () => setPage(fromHash());
+    const onHash = () => {
+      const p = fromHash();
+      if (p === 'drill' && !drillUnlocked) { setPage('home'); window.location.hash = 'soroban'; return; }
+      setPage(p);
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, []);
+  }, [drillUnlocked]);
 
   const go = (p: string) => {
     // support "learn:section" internal navigation
     if (p.startsWith('learn:')) {
       const sec = p.slice('learn:'.length);
+      if (!isSectionUnlocked(sec)) return;
       setLearnSection(sec);
       window.location.hash = 'soroban-learn';
       setPage('learn');
@@ -40,6 +48,7 @@ export default function SorobanApp({ onBack }: { onBack: () => void }) {
     }
     const target = NAV.find((n) => n.id === p);
     if (target) {
+      if (target.id === 'drill' && !drillUnlocked) return;
       if (p === 'learn') setLearnSection(undefined);
       window.location.hash = target.hash;
       setPage(target.id);
@@ -67,17 +76,23 @@ export default function SorobanApp({ onBack }: { onBack: () => void }) {
             <span className="hidden sm:inline">Mental Soroban</span>
           </button>
           <nav className="flex gap-1 overflow-x-auto">
-            {NAV.map((n) => (
-              <button
-                key={n.id}
-                onClick={() => go(n.id)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap transition ${
-                  page === n.id ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                {n.label}
-              </button>
-            ))}
+            {NAV.map((n) => {
+              const locked = n.id === 'drill' && !drillUnlocked;
+              return (
+                <button
+                  key={n.id}
+                  onClick={() => go(n.id)}
+                  disabled={locked}
+                  title={locked ? 'Complete the Basics lessons to unlock Speed Drills' : n.label}
+                  className={`px-3 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 ${
+                    page === n.id ? 'bg-white/15 text-white' : locked ? 'text-slate-600 cursor-not-allowed' : 'text-slate-400 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  {locked && <span className="text-xs">🔒</span>}
+                  {n.label}
+                </button>
+              );
+            })}
           </nav>
         </div>
       </header>
