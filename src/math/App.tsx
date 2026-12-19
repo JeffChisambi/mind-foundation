@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Home, { type PageId } from "./pages/Home";
 import MajorGuidePage from "./pages/MajorGuide";
 import { CubesPage, PowersPage, SquaresPage } from "./pages/Programs";
+import SquaresPalacePage from "./pages/SquaresPalace";
 import TimesTablesPage from "./pages/TimesTables";
 import PrimesPage from "./pages/Primes";
 import { MathLevelProvider, useMathLevels, type MathLevelId } from "./lib/levels";
@@ -10,6 +11,7 @@ const NAV: { id: PageId; label: string }[] = [
   { id: "home", label: "Home" },
   { id: "major", label: "Major System" },
   { id: "squares", label: "Squares" },
+  { id: "squaresPalace", label: "Squares Palace" },
   { id: "cubes", label: "Cube Roots" },
   { id: "times", label: "Times Tables" },
   { id: "primes", label: "Primes" },
@@ -17,9 +19,10 @@ const NAV: { id: PageId; label: string }[] = [
 ];
 
 const fromHash = (): PageId => {
-  const h = window.location.hash.replace("#", "") as PageId | "math";
+  const h = window.location.hash.replace("#", "").toLowerCase();
   if (h === "math") return "home";
-  return NAV.some((n) => n.id === h) ? (h as PageId) : "home";
+  const match = NAV.find((n) => n.id.toLowerCase() === h);
+  return match ? match.id : "home";
 };
 
 export default function MathApp({ onBack }: { onBack: () => void }) {
@@ -141,6 +144,7 @@ function MathAppShell({ onBack }: { onBack: () => void }) {
         {page === "home" && <Home go={go} />}
         {page === "major" && <MajorGuidePage />}
         {page === "squares" && <SquaresPage />}
+        {page === "squaresPalace" && <SquaresPalacePage />}
         {page === "cubes" && <CubesPage />}
         {page === "times" && <TimesTablesPage />}
         {page === "primes" && <PrimesPage />}

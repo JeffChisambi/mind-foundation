@@ -126,6 +126,7 @@ export function MnemoLevelProvider({ children }: { children: ReactNode }) {
 
   const isLevelUnlocked = useCallback(
     (id: MnemoLevelId) => {
+      if (id === "lab") return true;
       const idx = MNEMO_LEVELS.findIndex((l) => l.id === id);
       if (idx <= 0) return true;
       return Boolean(completed[MNEMO_LEVELS[idx - 1].id]);
@@ -135,9 +136,8 @@ export function MnemoLevelProvider({ children }: { children: ReactNode }) {
 
   const isTabUnlocked = useCallback(
     (tab: "learn" | "codebook" | "drill" | "lab" | "progress") => {
-      if (tab === "learn" || tab === "progress") return true;
+      if (tab === "learn" || tab === "progress" || tab === "lab") return true;
       if (tab === "codebook" || tab === "drill") return Boolean(completed["learn"]);
-      if (tab === "lab") return Boolean(completed["drill-pao"]);
       return true;
     },
     [completed],

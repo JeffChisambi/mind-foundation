@@ -100,14 +100,8 @@ export function MathLevelProvider({ children }: { children: ReactNode }) {
   );
 
   const isUnlocked = useCallback(
-    (id: string) => {
-      if (id === 'home') return true;
-      const idx = MATH_LEVELS.findIndex((l) => l.id === id);
-      if (idx <= 0) return idx === 0;
-      const prev = MATH_LEVELS[idx - 1];
-      return completed.includes(prev.id);
-    },
-    [completed]
+    (_id: string) => true,
+    []
   );
 
   const completeLevel = useCallback((id: MathLevelId) => {
