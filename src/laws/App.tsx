@@ -25,8 +25,8 @@ export default function LawsApp({ onBack }: { onBack: () => void }) {
   const unlocked: Record<View, boolean> = {
     palace: true,
     room: true,
-    drills: store.learned.length >= 6,
-    progress: store.sessions >= 1,
+    drills: true,
+    progress: true,
   };
 
   useEffect(() => {

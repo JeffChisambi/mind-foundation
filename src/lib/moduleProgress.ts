@@ -99,6 +99,7 @@ export function isModuleCompleted(id: ModuleId): boolean {
 }
 
 export function isModuleUnlocked(id: ModuleId): boolean {
+  if (id === 'palace100' || id === 'laws' || id === 'math') return true;
   const idx = MODULE_ORDER.indexOf(id);
   if (idx <= 0) return true;
   return isModuleCompleted(MODULE_ORDER[idx - 1]);

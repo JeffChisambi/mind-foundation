@@ -25,8 +25,8 @@ export default function Palace100App({ onBack }: { onBack: () => void }) {
   const unlocked: Record<View, boolean> = {
     palace: true,
     wing: true,
-    drills: store.learned.length >= 10,
-    progress: store.sessions >= 1,
+    drills: true,
+    progress: true,
   };
 
   useEffect(() => {

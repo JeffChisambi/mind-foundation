@@ -3,7 +3,7 @@ import { masteredCount } from '../lib/progress';
 
 import { MATH_LEVELS, useMathLevels, type MathLevelId } from '../lib/levels';
 
-export type PageId = 'home' | 'major' | 'squares' | 'cubes' | 'times' | 'primes' | 'powers';
+export type PageId = 'home' | 'major' | 'squares' | 'squaresPalace' | 'cubes' | 'times' | 'primes' | 'powers';
 
 interface Card {
   id: PageId;
@@ -40,6 +40,7 @@ export default function Home({ go }: { go: (p: PageId) => void }) {
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <button onClick={() => go('major')} className="rounded-xl bg-violet-500 hover:bg-violet-400 px-6 py-3 font-bold text-white">Learn the system</button>
+            <button onClick={() => go('squaresPalace')} className="rounded-xl bg-indigo-500 hover:bg-indigo-400 px-6 py-3 font-bold text-white">🏛️ Squares Palace</button>
             {isUnlocked('squares') ? (
               <button onClick={() => go('squares')} className="rounded-xl bg-white/10 hover:bg-white/20 px-6 py-3 font-bold text-white">Jump to squares</button>
             ) : (
