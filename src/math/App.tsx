@@ -5,6 +5,7 @@ import { CubesPage, PowersPage, SquaresPage } from "./pages/Programs";
 import SquaresPalacePage from "./pages/SquaresPalace";
 import CubesPalacePage from "./pages/CubesPalace";
 import LinearAlgebraPalacePage from "./pages/LinearAlgebraPalace";
+import CalculusPalacePage from "./pages/CalculusPalace";
 import TimesTablesPage from "./pages/TimesTables";
 import PrimesPage from "./pages/Primes";
 import { MathLevelProvider, useMathLevels, type MathLevelId } from "./lib/levels";
@@ -17,6 +18,7 @@ const NAV: { id: PageId; label: string }[] = [
   { id: "cubes", label: "Cube Roots" },
   { id: "cubesPalace", label: "Cubes Palace" },
   { id: "linearAlgebraPalace", label: "Linear Algebra Palace" },
+  { id: "calculusPalace", label: "Calculus Palace" },
   { id: "times", label: "Times Tables" },
   { id: "primes", label: "Primes" },
   { id: "powers", label: "Powers" },
@@ -152,6 +154,7 @@ function MathAppShell({ onBack }: { onBack: () => void }) {
         {page === "cubes" && <CubesPage />}
         {page === "cubesPalace" && <CubesPalacePage />}
         {page === "linearAlgebraPalace" && <LinearAlgebraPalacePage />}
+        {page === "calculusPalace" && <CalculusPalacePage />}
         {page === "times" && <TimesTablesPage />}
         {page === "primes" && <PrimesPage />}
         {page === "powers" && <PowersPage />}

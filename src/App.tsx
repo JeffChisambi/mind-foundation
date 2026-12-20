@@ -17,7 +17,7 @@ function isSideUnlocked(side: Side): boolean {
 }
 
 const MNEMO_HASHES = new Set(["mnemo", "learn", "codebook", "drill", "lab", "progress"]);
-const MATH_HASHES = new Set(["math", "major", "squares", "squarespalace", "cubes", "cubespalace", "linearalgebrapalace", "times", "primes", "powers"]);
+const MATH_HASHES = new Set(["math", "major", "squares", "squarespalace", "cubes", "cubespalace", "linearalgebrapalace", "calculuspalace", "times", "primes", "powers"]);
 const SOROBAN_HASHES = new Set(["soroban", "soroban-learn", "soroban-drill"]);
 
 function sideFromHash(): Side {

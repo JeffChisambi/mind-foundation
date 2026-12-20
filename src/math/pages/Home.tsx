@@ -3,7 +3,7 @@ import { masteredCount } from '../lib/progress';
 
 import { MATH_LEVELS, useMathLevels, type MathLevelId } from '../lib/levels';
 
-export type PageId = 'home' | 'major' | 'squares' | 'squaresPalace' | 'cubes' | 'cubesPalace' | 'linearAlgebraPalace' | 'times' | 'primes' | 'powers';
+export type PageId = 'home' | 'major' | 'squares' | 'squaresPalace' | 'cubes' | 'cubesPalace' | 'linearAlgebraPalace' | 'calculusPalace' | 'times' | 'primes' | 'powers';
 
 interface Card {
   id: PageId;
@@ -43,6 +43,7 @@ export default function Home({ go }: { go: (p: PageId) => void }) {
             <button onClick={() => go('squaresPalace')} className="rounded-xl bg-indigo-500 hover:bg-indigo-400 px-6 py-3 font-bold text-white">🏛️ Squares Palace</button>
             <button onClick={() => go('cubesPalace')} className="rounded-xl bg-cyan-600 hover:bg-cyan-500 px-6 py-3 font-bold text-white">🧊 Cubes Palace</button>
             <button onClick={() => go('linearAlgebraPalace')} className="rounded-xl bg-violet-600 hover:bg-violet-500 px-6 py-3 font-bold text-white">📐 Linear Algebra Palace</button>
+            <button onClick={() => go('calculusPalace')} className="rounded-xl bg-rose-600 hover:bg-rose-500 px-6 py-3 font-bold text-white">∫ Calculus Palace</button>
             {isUnlocked('squares') ? (
               <button onClick={() => go('squares')} className="rounded-xl bg-white/10 hover:bg-white/20 px-6 py-3 font-bold text-white">Jump to squares</button>
             ) : (

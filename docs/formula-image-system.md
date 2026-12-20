@@ -113,6 +113,29 @@ the same mirror that inverts a matrix also undoes a power, also undoes a product
 | elementary matrix | **one lever-pull** | |
 | `LU` | **two-stage ramp** (L ladder, U upper ramp) | |
 
+### 2.5 The calculus cast (same pictures, new actors)
+
+Calculus reuses every picture above and adds a small cast:
+
+| Symbol | Picture | Reads as |
+|---|---|---|
+| `∫` | **winding ribbon road** | "unroll the ribbon from a to b" |
+| `d/dx`, `f'` | **the differentiator prism** — squeezes Δx down to a single spark | "squeeze the step until it becomes the slope" |
+| `dx`, `Δx` | **one tiny tread** on the ribbon / one spark of the step | "one step this small" |
+| `lim` | **the approaching doorway** — you may stand *in* it, never *on* it | "get arbitrarily close" |
+| `F` (antiderivative) | **the parent of f** — the shadow that produced f (`F' = f`) | "the thing whose echo is f" |
+| `C` | **the constant ghost** — free to drift, pinned by one condition | "one unknown height, fixed by one data point" |
+| `f''` | **the smile-meter** (positive = smile up, negative = frown) | "which way does the bowl face" |
+| `eˣ` | **the evergreen sprout** — the only plant that is its own shadow | "growth equal to itself" |
+| `aₙ` / `Σaₙ` | **beads on an infinite string** / beads poured into the gathering basket | "count the beads forever" |
+| `Rₙ`, error | **the leftover scrap** after n cuts | "what the approximation missed" |
+
+**Recipe note — the Fundamental Theorem is Recipe 3 (Machine) run backwards twice:**
+the area-machine `∫_a^x f` and the squeeze-machine `d/dx` are inverses of each other —
+build the scene as two machines on one conveyor, each undoing the other.
+
+---
+
 ---
 
 ## 3. The Grammar — five slots of every scene
@@ -230,5 +253,7 @@ it down — that's the formula.
 - **Linear Algebra Palace** — 100 formulas, one scene each, built strictly with this
   system (see `src/math/data/linearAlgebraPalace.ts`, notebook in
   `docs/linear-algebra-notebook.md`).
+- **Calculus Palace** — 100 formulas, one scene each, using the calculus cast above
+  (see `src/math/data/calculusPalace.ts`, notebook in `docs/calculus-notebook.md`).
 - Any formula you meet elsewhere: run the 4-beat protocol once, write the scene in the
   margin, and the formula is yours.
